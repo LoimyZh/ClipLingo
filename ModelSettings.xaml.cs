@@ -5,22 +5,54 @@ namespace CopyPlusPlus
 {
     public partial class ModelSettings : Window
     {
+        private IntranetTranslator config = new IntranetTranslator();
+        private bool loadingPrompt;
+
         public ModelSettings()
         {
             InitializeComponent();
-            try
-            {
-                var config = IntranetTranslator.Load();
-                Address.Text = config.Address;
-                Model.Text = config.Model;
-                Key.Password = config.Key ?? "";
-            }
+            MaxHeight = SystemParameters.WorkArea.Height;
+            try { config = IntranetTranslator.Load(); }
             catch (Exception) { Status.Text = "无法解密旧配置，请重新填写。"; }
+            Address.Text = config.Address;
+            Model.Text = config.Model;
+            Key.Password = config.Key ?? "";
+            Preset.ItemsSource = IntranetTranslator.Templates.Keys;
+            Preset.SelectedItem = IntranetTranslator.Templates.ContainsKey(config.SelectedTemplate)
+                ? config.SelectedTemplate : IntranetTranslator.DefaultTemplate;
+        }
+
+        private void PresetChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            if (Preset.SelectedItem == null) return;
+            config.SelectedTemplate = (string)Preset.SelectedItem;
+            loadingPrompt = true;
+            Prompt.Text = config.PromptText(config.SelectedTemplate);
+            Prompt.IsUndoEnabled = false;
+            Prompt.IsUndoEnabled = true;
+            Prompt.ScrollToHome();
+            loadingPrompt = false;
+        }
+
+        private void PromptChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            if (loadingPrompt) return;
+            var name = config.SelectedTemplate;
+            if (Prompt.Text == IntranetTranslator.Templates[name]) config.EditedPrompts.Remove(name);
+            else config.EditedPrompts[name] = Prompt.Text;
+        }
+
+        private void ResetClick(object sender, RoutedEventArgs e)
+        {
+            Prompt.Text = IntranetTranslator.Templates[config.SelectedTemplate];
         }
 
         private IntranetTranslator ReadFields()
         {
-            return new IntranetTranslator { Address = Address.Text.Trim(), Model = Model.Text.Trim(), Key = Key.Password.Trim() };
+            config.Address = Address.Text.Trim();
+            config.Model = Model.Text.Trim();
+            config.Key = Key.Password.Trim();
+            return config;
         }
 
         private async void TestClick(object sender, RoutedEventArgs e)

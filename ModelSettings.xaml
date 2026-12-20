@@ -1,9 +1,19 @@
 ﻿<Window x:Class="CopyPlusPlus.ModelSettings"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="内网大模型翻译" Width="465" SizeToContent="Height" ResizeMode="NoResize"
+ Title="内网大模型翻译" Width="540" Height="680" MinWidth="430" MinHeight="350"
  WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI" FontSize="13">
- <StackPanel Margin="22,18">
+ <DockPanel Margin="20,14">
+  <StackPanel DockPanel.Dock="Bottom">
+   <TextBlock x:Name="Status" MinHeight="22" MaxHeight="60" TextWrapping="Wrap"/>
+   <DockPanel LastChildFill="False" Margin="0,6,0,0">
+    <Button x:Name="Test" Content="测试连接" Click="TestClick" Width="90"/>
+    <Button DockPanel.Dock="Right" Content="保存并启用翻译" Click="SaveClick" Width="132"/>
+    <Button DockPanel.Dock="Right" Content="取消" IsCancel="True" Width="65" Margin="0,0,8,0"/>
+   </DockPanel>
+  </StackPanel>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <StackPanel Margin="0,0,6,6">
   <TextBlock Text="服务地址（OpenAI 兼容）"/>
   <TextBox x:Name="Address" Margin="0,5" MinHeight="30"/>
   <TextBlock Foreground="DimGray" Text="例如 https://ai.intra:8000/v1，也可填完整的 /chat/completions 地址。" TextWrapping="Wrap"/>
@@ -13,11 +23,17 @@
   <PasswordBox x:Name="Key" MinHeight="30"/>
   <TextBlock Margin="0,8" TextWrapping="Wrap" Foreground="DimGray"
     Text="配置由当前 Windows 用户加密保存。HTTP 会明文传输密钥和选文，建议使用 HTTPS。测试仅发送 Hello, world! 和翻译提示词。"/>
-  <TextBlock x:Name="Status" MinHeight="36" MaxHeight="72" TextWrapping="Wrap"/>
-  <DockPanel LastChildFill="False" Margin="0,10,0,0">
-   <Button x:Name="Test" Content="测试连接" Click="TestClick" Width="90"/>
-   <Button DockPanel.Dock="Right" Content="保存并启用翻译" Click="SaveClick" Width="132" IsDefault="True"/>
-   <Button DockPanel.Dock="Right" Content="取消" IsCancel="True" Width="65" Margin="0,0,8,0"/>
+  <DockPanel Margin="0,8">
+   <TextBlock Text="提示词模板" VerticalAlignment="Center" Margin="0,0,12,0"/>
+   <Button DockPanel.Dock="Right" Content="恢复当前模板" Click="ResetClick" Margin="12,0,0,0" Padding="10,4"/>
+   <ComboBox x:Name="Preset" SelectionChanged="PresetChanged"/>
   </DockPanel>
- </StackPanel>
+  <TextBox x:Name="Prompt" Height="168" TextWrapping="Wrap" AcceptsReturn="True"
+           VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Padding="7"
+           TextChanged="PromptChanged"/>
+  <TextBlock Foreground="DimGray" TextWrapping="Wrap" Margin="0,6,0,0"
+   Text="变量 {源语言} 和 {目标语言} 跟随主界面语言设置。选文会单独发送。每个模板均可编辑，保存时一起生效。"/>
+  </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
 </Window>
