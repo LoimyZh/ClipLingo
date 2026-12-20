@@ -189,8 +189,23 @@ namespace CopyPlusPlus
             //Clipboard.SetDataObject(clipboardBefore, true);
         }
 
-        public void ProcessText(string text)
+        [DllImport("user32.dll")]
+        internal static extern uint GetClipboardSequenceNumber();
+        private int _translationId;
+
+        private void ConfigureModel(object sender, RoutedEventArgs e)
         {
+            if (new ModelSettings { Owner = this }.ShowDialog() != true) return;
+            ++_translationId;
+            TransEngineComboBox.SelectedItem = ModelEngine;
+            SwitchTranslate.IsOn = true;
+            SwitchPopup.IsOn = true;
+            SaveSettings();
+        }
+
+        public async void ProcessText(string text)
+        {
+            var id = ++_translationId;
             // 去掉 CAJ viewer 造成的莫名的空格符号
             text = text.Replace("", "");
 
@@ -244,6 +259,32 @@ namespace CopyPlusPlus
 
                 switch (TransEngineComboBox.Text)
                 {
+                    case "内网模型":
+                        if (string.IsNullOrWhiteSpace(text)) return;
+                        var sequence = GetClipboardSequenceNumber();
+                        string translated;
+                        try
+                        {
+                            var config = IntranetTranslator.Load();
+                            if (string.IsNullOrEmpty(config.Address))
+                            {
+                                MessageBox.Show("请先点击主窗口标题栏的“模型设置”填写内网地址。");
+                                return;
+                            }
+                            translated = await config.TranslateAsync(text, TransFromComboBox.Text, TransToComboBox.Text);
+                        }
+                        catch (Exception ex)
+                        {
+                            if (id == _translationId)
+                                MessageBox.Show(ex is InvalidOperationException ? ex.Message : "请检查模型设置和网络连接。", "内网翻译失败");
+                            return;
+                        }
+                        if (id != _translationId || !SwitchTranslate.IsOn || TransEngineComboBox.SelectedItem != ModelEngine) return;
+                        ShowTrans(translated, textBeforeTrans);
+                        if (sequence != GetClipboardSequenceNumber()) return;
+                        if (!SwitchCopyOriginal.IsOn) text = translated;
+                        break;
+
                     case "百度翻译":
                         // 判断是否复制原文
                         if (SwitchCopyOriginal.IsOn)
@@ -354,7 +395,6 @@ namespace CopyPlusPlus
         {
             // 初始化谷歌翻译
             var translator = new GoogleTranslator();
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
             Language from;
             if (TransFromComboBox.Text == "检测语言" || detect)
@@ -384,14 +424,8 @@ namespace CopyPlusPlus
         // 百度翻译，q为原文
         private string BdTrans(string appId, string secretKey, string q = "apple")
         {
-            if (appId == null)
-            {
-                // 生成随机数,随机读取API
-                var random = new Random();
-                var i = random.Next(0, Api.BaiduApi.GetLength(0) - 1);
-                TranslateId = Api.BaiduApi[i, 0];
-                TranslateKey = Api.BaiduApi[i, 1];
-            }
+            if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(secretKey))
+                return "请右键点击翻译开关设置百度翻译密钥。";
 
             // 源语言
             //var from = "auto";
@@ -543,6 +577,11 @@ namespace CopyPlusPlus
         //}
 
         private void MainWindow_Closed(object sender, EventArgs e)
+        {
+            SaveSettings();
+        }
+
+        private void SaveSettings()
         {
             // 记录每个Switch的状态,以便下次打开恢复
             Settings.Default.SwitchCheck[0] = SwitchMain.IsOn.ToString();

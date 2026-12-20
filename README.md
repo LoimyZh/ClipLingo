@@ -1,3 +1,15 @@
+# Copy++ 内网大模型翻译版
+
+基于 [CopyPlusPlus/CopyPlusPlus](https://github.com/CopyPlusPlus/CopyPlusPlus) 的非官方修改版，保留原项目 MIT 许可证。支持 Windows 7 SP1 和 OpenAI 兼容的 Chat Completions 接口。
+
+[下载内网版压缩包](./CopyPlusPlus-Win7.zip) · [查看配置说明](./内网翻译说明.txt)
+
+完整解压后运行 `Copy++.exe`，点击标题栏的“模型设置”，填写服务地址、模型 ID 和 API Key。测试通过后点“保存并启用翻译”。选中文字，按住 Ctrl 连按两次 C，或打开“划词”后点击浮动图标。
+
+请使用受信任的内网服务。密钥保存在本机 Windows 用户配置中，请勿提交到仓库。下方为原项目说明，其中的下载链接指向原版。
+
+---
+
 # Copy++ 让复制变得更加简单
 
 [![TotalDownloads](https://img.shields.io/github/downloads/CopyPlusPlus/CopyPlusPlus/total.svg?style=flat-square)](https://github.com/CopyPlusPlus/CopyPlusPlus/releases)

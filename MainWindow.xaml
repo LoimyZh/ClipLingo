@@ -41,8 +41,9 @@
     </mah:MetroWindow.IconTemplate>
 
     <mah:MetroWindow.RightWindowCommands>
-        <mah:WindowCommands ToolTip="点击跳转至使用文档">
-            <Button Content="?" FontWeight="Bold" FontSize="15" Click="OpenHandbook" />
+        <mah:WindowCommands>
+            <Button Content="模型设置" Click="ConfigureModel" ToolTip="配置内网大模型翻译" />
+            <Button Content="?" ToolTip="点击跳转至使用文档" FontWeight="Bold" FontSize="15" Click="OpenHandbook" />
         </mah:WindowCommands>
     </mah:MetroWindow.RightWindowCommands>
 
@@ -137,6 +138,7 @@
                               Unselected="DeepL_OnUnselected">
                     DeepL
                 </ComboBoxItem>
+                <ComboBoxItem x:Name="ModelEngine" ToolTip="点击标题栏的模型设置配置接口">内网模型</ComboBoxItem>
             </ComboBox>
 
             <!--<Line X1="0" Y1="0" X2="0" Y2="100" Stroke="DimGray" StrokeThickness="2" Margin="112,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />

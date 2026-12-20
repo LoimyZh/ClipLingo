@@ -362,3 +362,6 @@ MigrationBackup/
 FodyWeavers.xsd
 
 API.cs
+# Local translation settings
+model.dat
+.env

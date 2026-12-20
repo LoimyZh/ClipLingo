@@ -67,12 +67,14 @@ namespace CopyPlusPlus
 
             //await Task.Delay(10);
 
+            var beforeCopy = MainWindow.GetClipboardSequenceNumber();
             SendKeys.SendWait("^c");
 
             await Task.Delay(666);
             //Thread.Sleep(1111);
 
-            _mainWindow.ProcessText(Clipboard.GetText());
+            if (beforeCopy != MainWindow.GetClipboardSequenceNumber() && Clipboard.ContainsText())
+                _mainWindow.ProcessText(Clipboard.GetText());
         }
 
         private static void Stay()
