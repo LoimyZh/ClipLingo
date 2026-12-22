@@ -56,6 +56,6 @@
 
 ## 项目来源
 
-ClipLingo 从 v1.0.0 起独立编号。旧版 v5.0.0 使用上游文件版本号，后续升级请以 [最新发布](https://github.com/LoimyZh/ClipLingo/releases/latest) 为准。
+ClipLingo 从 v1.0.0 起独立编号。后续升级请以 [最新发布](https://github.com/LoimyZh/ClipLingo/releases/latest) 为准。
 
 本项目基于 [CopyPlusPlus/CopyPlusPlus](https://github.com/CopyPlusPlus/CopyPlusPlus) 独立修改，保留原作者版权声明和 [MIT 许可证](./LICENSE)。

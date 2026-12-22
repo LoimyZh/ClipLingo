@@ -37,7 +37,3 @@ v1.0.0 至 v1.4.0 是根据 Git 历史补记的开发里程碑。日期为对应
 
 - 在原版 Copy++ 的划词和 Ctrl + C + C 入口接入 OpenAI 兼容服务。
 - 支持配置地址、模型 ID 和密钥，提供连接测试、本机加密保存和 Windows 离线包。
-
-## 旧编号说明
-
-[旧标签 v5.0.0](https://github.com/LoimyZh/ClipLingo/releases/tag/v5.0.0) 沿用上游程序的文件版本号，对应独立编号启用前的多服务版本。为保留旧下载链接，原标签和附件保持不变。请通过 [最新发布](https://github.com/LoimyZh/ClipLingo/releases/latest) 获取当前版本。
