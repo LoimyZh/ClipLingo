@@ -14,7 +14,7 @@
     <!-- Globally declared notify icon -->
     <tb:TaskbarIcon x:Key="MyNotifyIcon"
                     IconSource="../copy.ico"
-                    ToolTipText="Copy++"
+                    ToolTipText="ClipLingo"
                     LeftClickCommand="{Binding ShowWindowCommand}"
                     DoubleClickCommand="{Binding ShowWindowCommand}"
                     ContextMenu="{StaticResource SysTrayMenu}"

@@ -48,6 +48,7 @@ namespace CopyPlusPlus
         {
             InitializeComponent();
 
+            Title = "ClipLingo   v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
             NotifyIcon = (TaskbarIcon)FindResource("MyNotifyIcon");
             NotifyIcon.Visibility = Visibility.Visible;
 
@@ -403,7 +404,7 @@ namespace CopyPlusPlus
         private void MainWindow_OnStateChanged(object sender, EventArgs e)
         {
             if (WindowState != WindowState.Minimized) return;
-            NotifyIcon.ShowBalloonTip("Copy++", "软件已最小化至托盘，点击图标显示主界面，右键可退出", BalloonIcon.Info);
+            NotifyIcon.ShowBalloonTip("ClipLingo", "软件已最小化至托盘，点击图标显示主界面，右键可退出", BalloonIcon.Info);
 
             Hide();
         }
@@ -411,7 +412,7 @@ namespace CopyPlusPlus
         private void MainWindow_Closing(object sender, CancelEventArgs e)
         {
             NotifyIcon.Visibility = Visibility.Visible;
-            NotifyIcon.ShowBalloonTip("Copy++", "软件已最小化至托盘，点击图标显示主界面，右键可退出", BalloonIcon.Info);
+            NotifyIcon.ShowBalloonTip("ClipLingo", "软件已最小化至托盘，点击图标显示主界面，右键可退出", BalloonIcon.Info);
 
             Hide();
 

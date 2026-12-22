@@ -5,11 +5,11 @@ using System.Windows;
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("CopyPlusPlus")]
-[assembly: AssemblyDescription("让复制变得更加简单！")]
+[assembly: AssemblyTitle("ClipLingo")]
+[assembly: AssemblyDescription("剪贴板文本处理与多服务划词翻译")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("CopyPlusPlus")]
-[assembly: AssemblyProduct("CopyPlusPlus")]
+[assembly: AssemblyProduct("ClipLingo")]
 [assembly: AssemblyCopyright("Copyright ©  2022")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
@@ -37,15 +37,6 @@ using System.Windows;
                                               // app, or any theme specific resource dictionaries)
 )]
 
-// Version information for an assembly consists of the following four values:
-//
-//      Major Version
-//      Minor Version
-//      Build Number
-//      Revision
-//
-// You can specify all the values or you can default the Build and Revision Numbers
-// by using the '*' as shown below:
-// [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("5.0.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyInformationalVersion("1.5.0")]

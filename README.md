@@ -2,13 +2,15 @@
 
 选中文字，按住 **Ctrl 连按两次 C**，即可清理 PDF 断行、批量替换字符，或把处理后的文字交给内网模型、外网模型或翻译 API。只做文本处理时，无需模型或网络。
 
-[下载 Windows 压缩包](https://github.com/LoimyZh/ClipLingo/releases/download/v5.0.0/CopyPlusPlus-Win7.zip) · [查看最新发布](https://github.com/LoimyZh/ClipLingo/releases/latest) · [查看完整使用说明](./内网翻译说明.txt) · [原项目 CopyPlusPlus](https://github.com/CopyPlusPlus/CopyPlusPlus)
+[下载 Windows 压缩包](https://github.com/LoimyZh/ClipLingo/releases/latest/download/ClipLingo-Windows.zip) · [更新日志](./CHANGELOG.md) · [查看最新发布](https://github.com/LoimyZh/ClipLingo/releases/latest) · [查看完整使用说明](./内网翻译说明.txt) · [原项目 CopyPlusPlus](https://github.com/CopyPlusPlus/CopyPlusPlus)
 
 ![主窗口中的触发方式、文本处理和翻译服务设置](./images/main-window.png)
 
+**从旧版升级**　先退出托盘中的 Copy++。新版运行 ClipLingo.exe，沿用同一 Windows 账户下的模型配置和替换规则。首次启动请检查翻译模式、开机启动与快捷键。
+
 ## 首次使用
 
-1. 退出旧版，完整解压到独立文件夹。保留同目录的 DLL 和配置文件，运行 `Copy++.exe`。
+1. 退出旧版，完整解压到独立文件夹。保留同目录的 DLL 和配置文件，运行 `ClipLingo.exe`。
 2. 仅清理文字时，保持“关闭翻译”。打开所需的文本处理开关，或点击“自定义替换”添加规则。
 3. 需要翻译时，点击“服务设置”，选择服务类型并填写对应字段，点击“测试连接”。确认收到译文后，点击“保存并启用翻译”。
 4. 选中文字，按住 Ctrl 连按两次 C。也可以打开“划词图标”，用鼠标拖选文字后点击浮动的 **C+**。
@@ -54,6 +56,6 @@
 
 ## 项目来源
 
-ClipLingo 的首个公开版本 v5.0.0 沿用上游程序的文件版本号，压缩包和可执行文件仍使用原名称。
+ClipLingo 从 v1.0.0 起独立编号。旧版 v5.0.0 使用上游文件版本号，后续升级请以 [最新发布](https://github.com/LoimyZh/ClipLingo/releases/latest) 为准。
 
 本项目基于 [CopyPlusPlus/CopyPlusPlus](https://github.com/CopyPlusPlus/CopyPlusPlus) 独立修改，保留原作者版权声明和 [MIT 许可证](./LICENSE)。

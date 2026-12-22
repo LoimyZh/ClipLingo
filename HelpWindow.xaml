@@ -1,4 +1,4 @@
-﻿<mah:MetroWindow xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Style="{StaticResource CopyWindow}" x:Class="CopyPlusPlus.HelpWindow" Title="Copy++   /   使用帮助" Width="640" Height="480" MinWidth="475" MinHeight="310" WindowStartupLocation="CenterOwner">
+﻿<mah:MetroWindow xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Style="{StaticResource CopyWindow}" x:Class="CopyPlusPlus.HelpWindow" Title="ClipLingo   /   使用帮助" Width="640" Height="480" MinWidth="475" MinHeight="310" WindowStartupLocation="CenterOwner">
  <Border Background="#F0F4F8" Padding="16"><DockPanel>
   <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
    <Button Content="关闭" DockPanel.Dock="Right" IsCancel="True" Style="{StaticResource Primary}"/>
