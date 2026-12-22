@@ -1,8 +1,8 @@
-﻿# Copy++ 多服务翻译版
+﻿# ClipLingo
 
 选中文字，按住 **Ctrl 连按两次 C**，即可清理 PDF 断行、批量替换字符，或把处理后的文字交给内网模型、外网模型或翻译 API。只做文本处理时，无需模型或网络。
 
-[下载 Windows 压缩包](https://github.com/LoimyZh/CopyPlusPlus-Win7/raw/refs/heads/main/CopyPlusPlus-Win7.zip) · [查看完整使用说明](./内网翻译说明.txt) · [原项目 CopyPlusPlus](https://github.com/CopyPlusPlus/CopyPlusPlus)
+[下载 Windows 压缩包](https://github.com/LoimyZh/ClipLingo/releases/download/v5.0.0/CopyPlusPlus-Win7.zip) · [查看最新发布](https://github.com/LoimyZh/ClipLingo/releases/latest) · [查看完整使用说明](./内网翻译说明.txt) · [原项目 CopyPlusPlus](https://github.com/CopyPlusPlus/CopyPlusPlus)
 
 ![主窗口中的触发方式、文本处理和翻译服务设置](./images/main-window.png)
 
@@ -53,5 +53,7 @@
 规则区分大小写，按普通文字匹配。处理顺序为文本清理、按列表顺序替换、按需翻译。手动处理可直接对剪贴板执行单项操作。
 
 ## 项目来源
+
+ClipLingo 的首个公开版本 v5.0.0 沿用上游程序的文件版本号，压缩包和可执行文件仍使用原名称。
 
 本项目基于 [CopyPlusPlus/CopyPlusPlus](https://github.com/CopyPlusPlus/CopyPlusPlus) 独立修改，保留原作者版权声明和 [MIT 许可证](./LICENSE)。
