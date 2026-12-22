@@ -172,10 +172,12 @@ namespace CopyPlusPlus
 
         private void ConfigureModel(object sender, RoutedEventArgs e)
         {
-            if (new ModelSettings { Owner = this }.ShowDialog() != true) return;
+            var editor = new ModelSettings { Owner = this };
+            if (editor.ShowDialog() != true) return;
             BeginOperation();
             RefreshModel();
-            if (Mode.SelectedIndex == 0) Mode.SelectedIndex = 1;
+            if (editor.Deleted) Mode.SelectedIndex = 0;
+            else if (Mode.SelectedIndex == 0) Mode.SelectedIndex = 1;
             SaveSettings();
         }
 
@@ -252,10 +254,10 @@ namespace CopyPlusPlus
                 string translated;
                 try
                 {
-                    var config = IntranetTranslator.Load();
-                    if (string.IsNullOrEmpty(config.Address))
+                    var config = Services.SelectedItem as IntranetTranslator;
+                    if (config == null || string.IsNullOrEmpty(config.Address))
                     {
-                        ReportError("未配置模型", "请先在“模型设置”中填写内网地址。");
+                        ReportError("未配置模型", "请先在“服务设置”中添加翻译服务。");
                         return;
                     }
                     if (silent) Notice.Translating();
@@ -319,16 +321,55 @@ namespace CopyPlusPlus
             new HelpWindow { Owner = this }.ShowDialog();
         }
 
+        private bool updatingServices;
         private void RefreshModel()
         {
+            updatingServices = true;
             try
             {
-                var model = IntranetTranslator.Load();
-                ModelLabel.Text = string.IsNullOrWhiteSpace(model.Address) ? "未配置" : model.Model + "  ·  " + model.SelectedTemplate;
+                var profiles = IntranetTranslator.Profiles.Read();
+                Services.ItemsSource = profiles.Items;
+                Services.SelectedIndex = profiles.Items.Count == 0 ? -1 : profiles.Selected;
+                Services.IsEnabled = profiles.Items.Count > 0;
+                ShowDestination();
             }
-            catch (Exception) { ModelLabel.Text = "请重新配置"; }
+            catch (Exception)
+            {
+                Services.ItemsSource = null;
+                ModelLabel.Text = "读取配置失败，请检查服务设置。";
+            }
+            finally { updatingServices = false; }
         }
 
+        private void ShowDestination()
+        {
+            var item = Services.SelectedItem as IntranetTranslator;
+            ModelLabel.Text = item == null ? "尚未配置，请点击服务设置。" :
+                (item.Custom ? "自定义地址" : "外网服务") + "  ·  " + new Uri(item.Address).Authority +
+                (item.Chat ? "  ·  " + item.SelectedTemplate : "  ·  翻译 API");
+            ModelLabel.ToolTip = ModelLabel.Text;
+        }
+
+        private void ServiceChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (updatingServices || Services.SelectedIndex < 0) return;
+            BeginOperation();
+            try
+            {
+                var profiles = IntranetTranslator.Profiles.Read();
+                var selected = (IntranetTranslator)Services.SelectedItem;
+                int index = profiles.Items.FindIndex(p => p.Name == selected.Name && p.Address == selected.Address);
+                if (index < 0) throw new InvalidOperationException();
+                profiles.Selected = index;
+                profiles.Write();
+                ShowDestination();
+            }
+            catch (Exception)
+            {
+                RefreshModel();
+                MessageBox.Show("未能保存服务选择，已重新读取配置。");
+            }
+        }
         private void RefreshRules()
         {
             RulesButton.Content = "自定义替换  ·  " + rules.Count(r => r.Enabled);

@@ -1,5 +1,5 @@
 ﻿<mah:MetroWindow x:Class="CopyPlusPlus.TranslateResult" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
- Title="Copy++   /   内网翻译" Style="{StaticResource CopyWindow}"
+ Title="Copy++   /   翻译结果" Style="{StaticResource CopyWindow}"
  Topmost="True" ShowInTaskbar="False" Width="510" Height="345" MinWidth="370" MinHeight="235"
  WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" PreviewKeyDown="OnKey" WindowTransitionsEnabled="False">
  <DockPanel Background="White">

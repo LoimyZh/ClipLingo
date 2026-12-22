@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Collections.Generic;
 using System.Net;
 using System.Security.Cryptography;
@@ -49,24 +50,79 @@ namespace CopyPlusPlus
             return text;
         }
 
-        public static IntranetTranslator Load()
+        public string Name { get; set; } = "内网模型";
+        public string Provider { get; set; } = "自定义兼容模型";
+        public string Region { get; set; }
+        internal static readonly Dictionary<string, string> Services = new Dictionary<string, string>
         {
-            if (!File.Exists(Config)) return new IntranetTranslator();
-            var bytes = ProtectedData.Unprotect(File.ReadAllBytes(Config), null, DataProtectionScope.CurrentUser);
-            return JsonConvert.DeserializeObject<IntranetTranslator>(Encoding.UTF8.GetString(bytes));
+            { "自定义兼容模型", "" },
+            { "OpenAI", "https://api.openai.com/v1/chat/completions" },
+            { "DeepSeek", "https://api.deepseek.com/chat/completions" },
+            { "DeepL Free", "https://api-free.deepl.com/v2/translate" },
+            { "DeepL Pro", "https://api.deepl.com/v2/translate" },
+            { "微软翻译", "https://api.cognitive.microsofttranslator.com/translate" }
+        };
+        internal bool Microsoft => Provider == "微软翻译";
+        internal bool DeepL => Provider == "DeepL Free" || Provider == "DeepL Pro";
+        internal bool Chat => !Microsoft && !DeepL;
+        internal bool Custom => Provider == "自定义兼容模型";
+        public override string ToString() => Name + (Chat && Name != Model ? "  ·  " + Model : "");
+
+        internal sealed class Profiles
+        {
+            public List<IntranetTranslator> Items { get; set; } = new List<IntranetTranslator>();
+            public int Selected { get; set; }
+            internal IntranetTranslator Current => Items.Count == 0 ? new IntranetTranslator() : Items[Selected];
+
+            internal static Profiles Read()
+            {
+                if (!File.Exists(Config)) return new Profiles();
+                var bytes = ProtectedData.Unprotect(File.ReadAllBytes(Config), null, DataProtectionScope.CurrentUser);
+                var data = JObject.Parse(Encoding.UTF8.GetString(bytes));
+                if (data["Items"] == null)
+                    return new Profiles { Items = { data.ToObject<IntranetTranslator>() } };
+                var profiles = data.ToObject<Profiles>();
+                if (profiles.Selected < 0 || profiles.Selected >= Math.Max(1, profiles.Items.Count))
+                    throw new InvalidDataException();
+                return profiles;
+            }
+
+            internal void Write()
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Config));
+                var bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(this));
+                var temp = Config + "." + Guid.NewGuid().ToString("N");
+                try
+                {
+                    File.WriteAllBytes(temp, ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser));
+                    if (File.Exists(Config)) File.Replace(temp, Config, null);
+                    else File.Move(temp, Config);
+                }
+                finally { if (File.Exists(temp)) File.Delete(temp); }
+            }
+
+            internal void Store(IntranetTranslator item, bool add)
+            {
+                if (string.IsNullOrWhiteSpace(item.Name)) throw new InvalidOperationException("请填写配置名称。");
+                if (Items.Where((entry, i) => add || i != Selected).Any(entry =>
+                    string.Equals(entry.Name, item.Name, StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException("配置名称已存在，请换一个名称。");
+                item.Endpoint();
+                if (item.Chat) item.ActivePrompt();
+                if (add || Items.Count == 0) { Selected = Items.Count; Items.Add(item); }
+                else Items[Selected] = item;
+                Write();
+            }
         }
 
-        public void Save()
-        {
-            ActivePrompt();
-            Endpoint();
-            Directory.CreateDirectory(Path.GetDirectoryName(Config));
-            var bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(this));
-            File.WriteAllBytes(Config, ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser));
-        }
+        public static IntranetTranslator Load() => Profiles.Read().Current;
 
         internal Uri Endpoint()
         {
+            if (!Services.ContainsKey(Provider)) throw new InvalidOperationException("不支持的翻译服务。");
+            if (!Custom && string.IsNullOrWhiteSpace(Key)) throw new InvalidOperationException("请填写 API Key。");
+            if (!Custom) Address = Services[Provider];
+            if (!Chat) return new Uri(Address);
             Uri uri;
             if (!Uri.TryCreate(Address, UriKind.Absolute, out uri) ||
                 (uri.Scheme != "http" && uri.Scheme != "https") ||
@@ -79,17 +135,42 @@ namespace CopyPlusPlus
             return new Uri(url + "/chat/completions");
         }
 
-        public Task<string> TranslateAsync(string input, string from, string to)
+        private static readonly Dictionary<string, string> Languages = new Dictionary<string, string>
         {
-            var endpoint = Endpoint();
+            { "中文", "zh-Hans" }, { "繁体中文", "zh-Hant" }, { "英语", "en" }, { "日语", "ja" },
+            { "法语", "fr" }, { "德语", "de" }, { "俄语", "ru" }, { "韩语", "ko" }
+        };
+
+        internal string RequestBody(ref Uri endpoint, string input, string from, string to)
+        {
+            if (Microsoft)
+            {
+                var query = "?api-version=3.0&to=" + Languages[to];
+                if (from != "检测语言") query += "&from=" + Languages[from];
+                endpoint = new Uri(endpoint.AbsoluteUri + query);
+                return JsonConvert.SerializeObject(new[] { new { Text = input } });
+            }
+            if (DeepL)
+            {
+                var data = new JObject { ["text"] = new JArray(input), ["target_lang"] = Languages[to].ToUpperInvariant() };
+                if (from != "检测语言") data["source_lang"] = Languages[from].Split('-')[0].ToUpperInvariant();
+                return data.ToString(Formatting.None);
+            }
             var source = from == "检测语言" ? "自动识别原文语言" : "原文语言为" + from;
             var prompt = ActivePrompt().Replace("{源语言}", source)
                 .Replace("{目标语言}", to == "中文" ? "简体中文" : to);
-            var body = JsonConvert.SerializeObject(new {
+            return JsonConvert.SerializeObject(new {
                 model = Model, stream = false,
                 messages = new[] { new { role = "system", content = prompt }, new { role = "user", content = input } }
             });
-            return Task.Run(() => Send(endpoint, Encoding.UTF8.GetBytes(body)));
+        }
+
+        public Task<string> TranslateAsync(string input, string from, string to)
+        {
+            var endpoint = Endpoint();
+            var body = RequestBody(ref endpoint, input, from, to);
+            var snapshot = (IntranetTranslator)MemberwiseClone();
+            return Task.Run(() => snapshot.Send(endpoint, Encoding.UTF8.GetBytes(body)));
         }
 
         private string Send(Uri endpoint, byte[] body)
@@ -97,13 +178,19 @@ namespace CopyPlusPlus
             if (endpoint.Scheme == Uri.UriSchemeHttps && (int)ServicePointManager.SecurityProtocol != 0)
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var request = WebRequest.CreateHttp(endpoint);
-            request.Proxy = null;
+            if (Custom) request.Proxy = null;
             request.AllowAutoRedirect = false;
             request.Method = "POST";
             request.ContentType = "application/json; charset=utf-8";
             request.Timeout = request.ReadWriteTimeout = 90000;
             request.ContentLength = body.Length;
-            if (!string.IsNullOrWhiteSpace(Key)) request.Headers[HttpRequestHeader.Authorization] = "Bearer " + Key;
+            if (Microsoft)
+            {
+                request.Headers["Ocp-Apim-Subscription-Key"] = Key;
+                if (!string.IsNullOrWhiteSpace(Region)) request.Headers["Ocp-Apim-Subscription-Region"] = Region;
+            }
+            else if (!string.IsNullOrWhiteSpace(Key))
+                request.Headers[HttpRequestHeader.Authorization] = (DeepL ? "DeepL-Auth-Key " : "Bearer ") + Key;
             try
             {
                 using (var stream = request.GetRequestStream()) stream.Write(body, 0, body.Length);
@@ -120,7 +207,7 @@ namespace CopyPlusPlus
                 using (var response = ex.Response as HttpWebResponse)
                 {
                     if (response == null) throw new InvalidOperationException(ex.Status == WebExceptionStatus.Timeout
-                        ? "请求超时，请缩短选文或检查模型服务。" : "连接失败，请检查内网地址、端口和证书。");
+                        ? "请求超时，请缩短选文或检查模型服务。" : "连接失败，请检查服务地址、端口和证书。");
                     var code = (int)response.StatusCode;
                     throw new InvalidOperationException("HTTP " + code + (code == 401 || code == 403
                         ? "，请检查 API Key 和权限。" : "，请检查接口路径、模型名和服务状态。"));
@@ -128,10 +215,17 @@ namespace CopyPlusPlus
             }
         }
 
-        internal static string Parse(string json)
+        internal string Parse(string json)
         {
             try
             {
+                if (!Chat)
+                {
+                    var token = JToken.Parse(json).SelectToken(Microsoft ? "[0].translations[0].text" : "translations[0].text");
+                    if (token?.Type == JTokenType.String && !string.IsNullOrWhiteSpace(token.ToString()))
+                        return token.ToString().Trim();
+                    throw new InvalidOperationException("翻译服务没有返回译文。");
+                }
                 var choice = JObject.Parse(json).SelectToken("choices[0]") as JObject;
                 if ((string)choice?["finish_reason"] == "length")
                     throw new InvalidOperationException("模型输出被截断，请缩短选文。");
@@ -145,7 +239,7 @@ namespace CopyPlusPlus
                 }
             }
             catch (JsonException) { }
-            throw new InvalidOperationException("没有收到译文，请确认服务支持 OpenAI Chat Completions 非流式接口。");
+            throw new InvalidOperationException("没有收到译文，请检查服务类型和响应格式。");
         }
     }
 }
