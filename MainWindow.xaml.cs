@@ -316,23 +316,9 @@ namespace CopyPlusPlus
             try
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                    ProjectLink.NavigateUri.AbsoluteUri) { UseShellExecute = true });
+                    "https://github.com/LoimyZh/ClipLingo") { UseShellExecute = true });
             }
-            catch (Exception) { MessageBox.Show(this, "无法打开浏览器，请使用“复制链接”。", "ClipLingo"); }
-        }
-
-        private async void CopyProjectLink(object sender, RoutedEventArgs e)
-        {
-            CopyLinkButton.IsEnabled = false;
-            try
-            {
-                Clipboard.SetDataObject(ProjectLink.NavigateUri.AbsoluteUri, true);
-                CopyLinkButton.Content = "已复制";
-            }
-            catch (ExternalException) { CopyLinkButton.Content = "复制失败"; }
-            await Task.Delay(1500);
-            CopyLinkButton.Content = "复制链接";
-            CopyLinkButton.IsEnabled = true;
+            catch (Exception) { MessageBox.Show(this, "无法启动默认浏览器，请检查浏览器设置。", "ClipLingo"); }
         }
 
         private void HelpKey(object sender, KeyEventArgs e)
