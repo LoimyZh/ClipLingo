@@ -1,6 +1,6 @@
 ﻿<mah:MetroWindow x:Class="CopyPlusPlus.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" Title="ClipLingo" PreviewKeyDown="HelpKey" TitleCharacterCasing="Normal"
+ xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" Title="ClipLingo" Icon="/copy.ico" ShowIconOnTitleBar="True" PreviewKeyDown="HelpKey" TitleCharacterCasing="Normal"
  WindowTitleBrush="#172E49" NonActiveWindowTitleBrush="#334B65" WindowTransitionsEnabled="False"
  Width="550" Height="480" MinWidth="520" MinHeight="310" WindowStartupLocation="CenterScreen"
  Background="#F0F4F8" FontFamily="Microsoft YaHei UI" FontSize="13" Foreground="#193550"
