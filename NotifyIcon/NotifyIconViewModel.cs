@@ -36,7 +36,7 @@ namespace CopyPlusPlus.NotifyIcon
                         }
 
                         _mainWindow.HideNotifyIcon();
-                        _mainWindow.CheckUpdate();
+
                     }
                 };
             }

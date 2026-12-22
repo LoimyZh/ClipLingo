@@ -118,24 +118,11 @@
     <Compile Include="IconPopup.xaml.cs">
       <DependentUpon>IconPopup.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Languages\BaiduLanguage.cs" />
-    <Compile Include="Languages\DeepLanguage.cs" />
-    <Compile Include="Languages\GoogleLanguage.cs" />
-    <Compile Include="Json.cs" />
-    <Compile Include="KeyInput.xaml.cs">
-      <DependentUpon>KeyInput.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Manual.xaml.cs">
       <DependentUpon>Manual.xaml</DependentUpon>
     </Compile>
     <Compile Include="NotifyIcon\DelegateCommand.cs" />
     <Compile Include="NotifyIcon\NotifyIconViewModel.cs" />
-    <Compile Include="NotifyUpdate.xaml.cs">
-      <DependentUpon>NotifyUpdate.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="PayMe.xaml.cs">
-      <DependentUpon>PayMe.xaml</DependentUpon>
-    </Compile>
     <Compile Include="RemainOriginal.xaml.cs">
       <DependentUpon>RemainOriginal.xaml</DependentUpon>
     </Compile>
@@ -157,10 +144,6 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="KeyInput.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -173,14 +156,6 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
-    <Page Include="NotifyUpdate.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="PayMe.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
     <Page Include="RemainOriginal.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -219,11 +194,6 @@
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
     <None Include="README.md" />
-  </ItemGroup>
-  <ItemGroup>
-    <Resource Include="images\AliPay.png" />
-    <Resource Include="images\GitHub.png" />
-    <Resource Include="images\Wechat.png" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="copy.ico" />
@@ -270,16 +240,9 @@
     <PackageReference Include="System.Text.Encoding">
       <Version>4.3.0</Version>
     </PackageReference>
-</ItemGroup>
+  </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="GoogleTranslateFreeApi" Version="1.1.1" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net461" Version="1.0.3" PrivateAssets="all" />
-  </ItemGroup>
-  <ItemGroup>
-    <Resource Include="images\Working.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <Resource Include="images\wechatgzh.png" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="images\icon-circle.png" />

@@ -6,7 +6,7 @@
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                  xmlns:wpf="clr-namespace:Emoji.Wpf;assembly=Emoji.Wpf"
                  mc:Ignorable="d"
-                 Title="" Height="152" Width="108" WindowStyle="SingleBorderWindow" Topmost="True"
+                 Title="手动处理" Height="202" Width="160" WindowStyle="SingleBorderWindow" Topmost="True"
                  WindowStartupLocation="CenterScreen" ResizeMode="NoResize" ShowInTaskbar="False"
                  Closed="Manual_OnClosed"
                  WindowTransitionsEnabled="False"
@@ -21,8 +21,9 @@
     </mah:MetroWindow.RightWindowCommands>
 
     <Grid>
-        <Button Content="合 并 换 行" Margin="12,10,12,0" FontFamily="Microsoft YaHei UI" FontSize="14" Click="MergeLineBtn_Click" VerticalAlignment="Top" Style="{DynamicResource MahApps.Styles.Button.Square.Accent}" BorderBrush="{x:Null}" Height="32" Padding="1,2,1,2" UseLayoutRounding="True" FontWeight="Bold" MouseRightButtonUp="OnMergeRight" ToolTip="右键点击，选择是否自动保留原换行"/>
-        <Button Content="合 并 空 格" Margin="12,46,12,0" FontFamily="Microsoft YaHei UI" FontSize="14" Click="MergeSpacesBtn_Click" VerticalAlignment="Top" Style="{DynamicResource MahApps.Styles.Button.Square.Accent}" BorderBrush="{x:Null}" Height="32" Padding="1,2,1,2" UseLayoutRounding="True" FontWeight="Bold" />
-        <Button Content="全 角 转 半" Margin="12,82,12,0" FontFamily="Microsoft YaHei UI" FontSize="14" Click="WidthBtn_Click" VerticalAlignment="Top" Style="{DynamicResource MahApps.Styles.Button.Square.Accent}" BorderBrush="{x:Null}" Height="32" Padding="1,2,1,2" UseLayoutRounding="True" FontWeight="Bold" />
+        <Button Content="合 并 换 行" Margin="12,10,12,0" FontFamily="Microsoft YaHei UI" FontSize="14" Click="MergeLineBtn_Click" VerticalAlignment="Top" Style="{StaticResource Soft}" BorderBrush="{x:Null}" Height="32" Padding="1,2,1,2" UseLayoutRounding="True" FontWeight="Bold" MouseRightButtonUp="OnMergeRight" ToolTip="右键点击，选择是否自动保留原换行"/>
+        <Button Content="去 除 空 格" Margin="12,46,12,0" FontFamily="Microsoft YaHei UI" FontSize="14" Click="MergeSpacesBtn_Click" VerticalAlignment="Top" Style="{StaticResource Soft}" BorderBrush="{x:Null}" Height="32" Padding="1,2,1,2" UseLayoutRounding="True" FontWeight="Bold" />
+        <Button Content="全 角 转 半" Margin="12,82,12,0" FontFamily="Microsoft YaHei UI" FontSize="14" Click="WidthBtn_Click" VerticalAlignment="Top" Style="{StaticResource Soft}" BorderBrush="{x:Null}" Height="32" Padding="1,2,1,2" UseLayoutRounding="True" FontWeight="Bold" />
+        <Button Content="应用替换规则" Margin="12,120,12,0" Height="32" VerticalAlignment="Top" Click="ApplyRules" Style="{StaticResource Primary}"/>
     </Grid>
 </mah:MetroWindow>

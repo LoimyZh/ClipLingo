@@ -103,6 +103,17 @@ namespace CopyPlusPlus
             _widthStatus = false;
         }
 
+        private void ApplyRules(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var rules = ReplacementRules.Load();
+                if (!rules.Any(r => r.Enabled)) { MessageBox.Show(this, "请先在主窗口添加并启用替换规则。"); return; }
+                if (Clipboard.ContainsText()) Clipboard.SetDataObject(rules.Apply(Clipboard.GetText()), true);
+            }
+            catch (Exception) { MessageBox.Show(this, "替换失败，请检查规则或剪贴板。"); }
+        }
+
         private void PinSwitch(object sender, RoutedEventArgs e)
         {
             Topmost = !Topmost;

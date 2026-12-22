@@ -1,30 +1,21 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics;
-using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using ControlzEx.Standard;
-using CopyPlusPlus.Languages;
 using CopyPlusPlus.Properties;
 using Gma.System.MouseKeyHook;
-using GoogleTranslateFreeApi;
 using Hardcodet.Wpf.TaskbarNotification;
 using Microsoft.Win32;
-using Newtonsoft.Json;
 using MouseEventArgs = System.Windows.Forms.MouseEventArgs;
 
 namespace CopyPlusPlus
@@ -41,8 +32,8 @@ namespace CopyPlusPlus
         // ReSharper disable once PrivateFieldCanBeConvertedToLocalVariable
         private readonly IKeyboardMouseEvents _globalMouseKeyHook;
 
-        // 如果第一次切换到单个弹窗，则新开一个窗口，不把以前的窗口覆盖
-        private bool _firstlySwitch = true;
+        private ReplacementRules rules = new ReplacementRules();
+        private TranslateResult singleResult;
 
         // 用于全局的功能开关
         public bool GlobalSwitch = true;
@@ -52,9 +43,6 @@ namespace CopyPlusPlus
 
         public bool RemainChinese;
         public bool RemainEnglish;
-
-        public string TranslateId;
-        public string TranslateKey;
 
         public MainWindow()
         {
@@ -66,19 +54,11 @@ namespace CopyPlusPlus
             IconPopupX = 8;
             IconPopupY = 12;
 
-            // 读取 key
-            if (Settings.Default.AppID != "None" && Settings.Default.SecretKey != "None")
-            {
-                if (string.IsNullOrWhiteSpace(Settings.Default.AppID) ||
-                    string.IsNullOrWhiteSpace(Settings.Default.SecretKey)) MessageBox.Show("请检查百度翻译的Key设置");
-                TranslateId = Settings.Default.AppID;
-                TranslateKey = Settings.Default.SecretKey;
-            }
-            else
-            {
-                TranslateId = null;
-                TranslateKey = null;
-            }
+            MaxHeight = SystemParameters.WorkArea.Height;
+            RefreshModel();
+            try { rules = ReplacementRules.Load(); }
+            catch (Exception) { MessageBox.Show("无法读取替换规则，本次启动已暂停替换。"); }
+            RefreshRules();
 
             // 读取上次关闭时保存的每个Switch的状态
             var checkList = Settings.Default.SwitchCheck.Cast<string>().ToList();
@@ -92,7 +72,7 @@ namespace CopyPlusPlus
             SwitchCopyOriginal.IsOn = Convert.ToBoolean(checkList[7]);
             TransFromComboBox.SelectedIndex = Convert.ToInt32(checkList[8]);
             TransToComboBox.SelectedIndex = Convert.ToInt32(checkList[9]);
-            TransEngineComboBox.SelectedIndex = Convert.ToInt32(checkList[10]);
+            Trans_OnToggled(null, null);
             SwitchSelectText.IsOn = Convert.ToBoolean(checkList[11]);
             SwitchShortcut.IsOn = Convert.ToBoolean(checkList[12]);
 
@@ -197,7 +177,7 @@ namespace CopyPlusPlus
         {
             if (new ModelSettings { Owner = this }.ShowDialog() != true) return;
             ++_translationId;
-            TransEngineComboBox.SelectedItem = ModelEngine;
+            RefreshModel();
             SwitchTranslate.IsOn = true;
             SwitchPopup.IsOn = true;
             SaveSettings();
@@ -253,328 +233,67 @@ namespace CopyPlusPlus
                         }
                     }
 
-            if (SwitchTranslate.IsOn)
+            try { text = rules.Apply(text); }
+            catch (InvalidOperationException ex) { MessageBox.Show(ex.Message); return; }
+
+            if (SwitchTranslate.IsOn && !string.IsNullOrWhiteSpace(text))
             {
-                var textBeforeTrans = text;
-
-                switch (TransEngineComboBox.Text)
+                var sequence = GetClipboardSequenceNumber();
+                var from = TransFromComboBox.Text;
+                var to = TransToComboBox.Text;
+                string translated;
+                try
                 {
-                    case "内网模型":
-                        if (string.IsNullOrWhiteSpace(text)) return;
-                        var sequence = GetClipboardSequenceNumber();
-                        string translated;
-                        try
-                        {
-                            var config = IntranetTranslator.Load();
-                            if (string.IsNullOrEmpty(config.Address))
-                            {
-                                MessageBox.Show("请先点击主窗口标题栏的“模型设置”填写内网地址。");
-                                return;
-                            }
-                            translated = await config.TranslateAsync(text, TransFromComboBox.Text, TransToComboBox.Text);
-                        }
-                        catch (Exception ex)
-                        {
-                            if (id == _translationId)
-                                MessageBox.Show(ex is InvalidOperationException ? ex.Message : "请检查模型设置和网络连接。", "内网翻译失败");
-                            return;
-                        }
-                        if (id != _translationId || !SwitchTranslate.IsOn || TransEngineComboBox.SelectedItem != ModelEngine) return;
-                        ShowTrans(translated, textBeforeTrans);
-                        if (sequence != GetClipboardSequenceNumber()) return;
-                        if (!SwitchCopyOriginal.IsOn) text = translated;
-                        break;
-
-                    case "百度翻译":
-                        // 判断是否复制原文
-                        if (SwitchCopyOriginal.IsOn)
-                        {
-                            ShowTrans(BdTrans(TranslateId, TranslateKey, text), textBeforeTrans);
-                        }
-                        else
-                        {
-                            text = BdTrans(TranslateId, TranslateKey, text);
-                            ShowTrans(text, textBeforeTrans);
-                        }
-
-                        break;
-
-                    case "谷歌翻译":
-
-                        // 判断是否复制原文
-                        if (SwitchCopyOriginal.IsOn)
-                        {
-                            ShowTrans(GoogleTrans(text), textBeforeTrans);
-                        }
-                        else
-                        {
-                            text = GoogleTrans(text);
-                            ShowTrans(text, textBeforeTrans);
-                        }
-
-                        break;
-
-                    case "DeepL":
-                        DeepL(text);
-                        break;
+                    var config = IntranetTranslator.Load();
+                    if (string.IsNullOrEmpty(config.Address))
+                    {
+                        MessageBox.Show("请先在“模型设置”中填写内网地址。");
+                        return;
+                    }
+                    translated = await config.TranslateAsync(text, from, to);
                 }
-            }
-
-            try
-            {
-                Clipboard.SetDataObject(text);
-            }
-            catch
-            {
-                Thread.Sleep(50);
-                Clipboard.SetDataObject(text);
-            }
-        }
-
-        private void SwitchManyPopups_OnToggled(object sender, RoutedEventArgs e)
-        {
-            if (!SwitchManyPopups.IsOn) _firstlySwitch = true;
-        }
-
-        // 翻译结果弹窗
-        private void ShowTrans(string text, string textBeforeTrans)
-        {
-            if (!SwitchPopup.IsOn || text == textBeforeTrans) return;
-            if (SwitchManyPopups.IsOn)
-            {
-                var translateResult = new TranslateResult { TextBox = { Text = text } };
-
-                // 每次弹窗启动位置偏移,未实现
-                //translateResult.WindowStartupLocation = WindowStartupLocation.Manual;
-                //translateResult.Left = System.Windows.Forms.Control.MousePosition.X;
-                //translateResult.Top = System.Windows.Forms.Control.MousePosition.Y;
-
-                translateResult.Show();
-                translateResult.TextBox.Focus();
-            }
-            else
-            {
-                if (_firstlySwitch)
+                catch (Exception ex)
                 {
-                    var translateResult = new TranslateResult { TextBox = { Text = text } };
-
-                    // 每次弹窗启动位置偏移,未实现
-                    //translateResult.WindowStartupLocation = WindowStartupLocation.Manual;
-                    //translateResult.Left = System.Windows.Forms.Control.MousePosition.X;
-                    //translateResult.Top = System.Windows.Forms.Control.MousePosition.Y;
-
-                    translateResult.Show();
-                    translateResult.TextBox.Focus();
-
-                    _firstlySwitch = false;
+                    if (id == _translationId)
+                        MessageBox.Show(ex is InvalidOperationException ? ex.Message : "请检查模型设置和网络连接。", "内网翻译失败");
                     return;
                 }
-
-                // Get Window
-                if (!(Application.Current.Windows
-                        .Cast<Window>()
-                        .LastOrDefault(window => window is TranslateResult) is TranslateResult transWindow))
+                if (id != _translationId || !SwitchTranslate.IsOn) return;
+                if (SwitchPopup.IsOn)
                 {
-                    var translateResult = new TranslateResult { TextBox = { Text = text } };
-                    translateResult.Show();
-                    translateResult.TextBox.Focus();
+                    var result = SwitchManyPopups.IsOn ? new TranslateResult() :
+                        (singleResult != null && singleResult.IsVisible ? singleResult : (singleResult = new TranslateResult()));
+                    result.Present(text, translated, from + "   →   " + to);
                 }
-                else
-                {
-                    transWindow.TextBox.Text = text;
-                }
-            }
-        }
-
-        private void Github_Click(object sender, RoutedEventArgs e)
-        {
-            Process.Start("explorer.exe", "https://github.com/CopyPlusPlus/CopyPlusPlus-NetFramework");
-        }
-
-        private string GoogleTrans(string text, bool detect = false)
-        {
-            // 初始化谷歌翻译
-            var translator = new GoogleTranslator();
-
-            Language from;
-            if (TransFromComboBox.Text == "检测语言" || detect)
-                from = new Language("Automatic", "auto");
-            else
-                from = GoogleTranslator.GetLanguageByISO(GoogleLanguage.GetLanguage[TransFromComboBox.Text]);
-
-            var to = GoogleTranslator.GetLanguageByISO(GoogleLanguage.GetLanguage[TransToComboBox.Text]);
-
-            //var result = await translator.TranslateAsync(text, from, to);
-            //var text1 = text;
-            var result = Task.Run(async () => await translator.TranslateAsync(text, from, to));
-            if (result.Wait(TimeSpan.FromSeconds(4)))
-                return detect ? result.Result.LanguageDetections[0].Language.ISO639 : result.Result.MergedTranslation;
-            //Console.WriteLine($"Result 1: {result.MergedTranslation}");
-
-            // 返回值一直为null，所以不用了
-            //if (SwitchDictionary.IsOn)
-            //{
-            //    if(result.Result.ExtraTranslations != null)
-            //        return result.Result.ExtraTranslations.ToString();
-            //}
-
-            return detect ? "auto" : "翻译超时，请检查网络，或更换翻译平台。";
-        }
-
-        // 百度翻译，q为原文
-        private string BdTrans(string appId, string secretKey, string q = "apple")
-        {
-            if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(secretKey))
-                return "请右键点击翻译开关设置百度翻译密钥。";
-
-            // 源语言
-            //var from = "auto";
-            var from = BaiduLanguage.GetLanguage[TransFromComboBox.Text];
-
-            // 目标语言
-            //var to = "zh";
-            var to = BaiduLanguage.GetLanguage[TransToComboBox.Text];
-
-            // 改成您的APP ID
-            //appId = NoAPI.baidu_id;
-            // 改成您的密钥
-            //secretKey = NoAPI.baidu_secretKey;
-
-            var rd = new Random();
-            var salt = rd.Next(100000).ToString();
-            var sign = EncryptString(appId + q + salt + secretKey);
-            var url = "http://api.fanyi.baidu.com/api/trans/vip/translate?";
-            url += "q=" + HttpUtility.UrlEncode(q);
-            url += "&from=" + from;
-            url += "&to=" + to;
-            url += "&appid=" + appId;
-            url += "&salt=" + salt;
-            url += "&sign=" + sign;
-            var request = (HttpWebRequest)WebRequest.Create(url);
-            request.Method = "GET";
-            request.ContentType = "text/html;charset=UTF-8";
-            request.UserAgent = null;
-            request.Timeout = 6666;
-            HttpWebResponse response;
-            try
-            {
-                response = (HttpWebResponse)request.GetResponse();
-            }
-            catch
-            {
-                return "翻译超时，请检查网络，或更换翻译平台。。";
+                if (sequence != GetClipboardSequenceNumber()) return;
+                if (!SwitchCopyOriginal.IsOn) text = translated;
             }
 
-            var myResponseStream = response.GetResponseStream();
-            var myStreamReader = new StreamReader(myResponseStream, Encoding.GetEncoding("utf-8"));
-            var retString = myStreamReader.ReadToEnd();
-            myStreamReader.Close();
-            myResponseStream.Close();
-
-            // read json(retString) as a object
-            var result = JsonConvert.DeserializeObject<Rootobject>(retString)?.trans_result[0].dst;
-            return result ?? "翻译超时，请检查网络，或更换翻译平台。";
-        }
-
-        // 计算MD5值
-        public static string EncryptString(string str)
-        {
-            var md5 = MD5.Create();
-            // 将字符串转换成字节数组
-            var byteOld = Encoding.UTF8.GetBytes(str);
-            // 调用加密方法
-            var byteNew = md5.ComputeHash(byteOld);
-            // 将加密结果转换为字符串
-            var sb = new StringBuilder();
-            foreach (var b in byteNew)
-                // 将字节转换成16进制表示的字符串，
-                sb.Append(b.ToString("x2"));
-            // 返回加密的字符串
-            return sb.ToString();
-        }
-
-        // DeepL翻译
-        public void DeepL(string text)
-        {
-            text = text.Replace(" ", "%20");
-            Process.Start("https://www.deepl.com/translator#"
-                          + DeepLanguage.GetLanguage[TransFromComboBox.Text] + "/"
-                          + DeepLanguage.GetLanguage[TransToComboBox.Text] + "/" + text);
-        }
-
-        private void DeepL_OnSelected(object sender, RoutedEventArgs e)
-        {
-            TransFromComboBox.Items.RemoveAt(7);
-            TransFromComboBox.Items.RemoveAt(7);
-            TransToComboBox.Items.RemoveAt(6);
-            TransToComboBox.Items.RemoveAt(6);
-        }
-
-        private void DeepL_OnUnselected(object sender, RoutedEventArgs e)
-        {
-            TransFromComboBox.Items.Add(new ComboBoxItem { Content = "韩语" });
-            TransFromComboBox.Items.Add(new ComboBoxItem { Content = "繁体中文" });
-            TransToComboBox.Items.Add(new ComboBoxItem { Content = "韩语" });
-            TransToComboBox.Items.Add(new ComboBoxItem { Content = "繁体中文" });
+            try { Clipboard.SetDataObject(text, true); }
+            catch (ExternalException) { MessageBox.Show("剪贴板忙，请重试。"); }
         }
 
         private void Trans_OnToggled(object sender, RoutedEventArgs e)
         {
             SwitchPopup.IsEnabled = SwitchTranslate.IsOn;
-            SwitchManyPopups.IsEnabled = SwitchTranslate.IsOn;
-            SwitchCopyOriginal.IsEnabled = SwitchTranslate.IsOn;
-            //SwitchDictionary.IsEnabled = SwitchTranslate.IsOn;
+            SwitchManyPopups.IsEnabled = SwitchCopyOriginal.IsEnabled = SwitchTranslate.IsOn && SwitchPopup.IsOn;
+            if (!SwitchPopup.IsOn) SwitchCopyOriginal.IsOn = false;
         }
 
-        private void TransEngineComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void RefreshModel()
         {
-            //_textLast = "";
-
-            // 为不同的翻译引擎设置不同的语言选项
-            if (TransEngineComboBox.Text == "谷歌翻译")
+            try
             {
+                var model = IntranetTranslator.Load();
+                ModelLabel.Text = string.IsNullOrWhiteSpace(model.Address) ? "未配置" : model.Model + "  ·  " + model.SelectedTemplate;
             }
+            catch (Exception) { ModelLabel.Text = "请重新配置"; }
         }
 
-        private void TransFromComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void RefreshRules()
         {
-            //_textLast = "";
+            RulesButton.Content = "自定义替换  ·  " + rules.Count(r => r.Enabled);
         }
-
-        private void TransToComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            //_textLast = "";
-        }
-
-        // 鼠标右键 翻译开关 文字
-        private void TranslateText_Clicked(object sender, MouseButtonEventArgs e)
-        {
-            var keyInput = new KeyInput
-            {
-                Owner = this
-            };
-            keyInput.Show();
-        }
-
-        //private void SwitchUncheck(object sender, RoutedEventArgs e)
-        //{
-        //    var switchButton = sender as ToggleSwitch;
-        //    var switchName = switchButton.Name;
-        //    if (switchName == "switch1") Switch1Check = false;
-        //    if (switchName == "switch2") Switch2Check = false;
-        //    if (switchName == "switch3") Switch3Check = false;
-        //    if (switchName == "switch4") Switch4Check = false;
-        //}
-
-        //private void SwitchCheck(object sender, RoutedEventArgs e)
-        //{
-        //    var switchButton = sender as ToggleSwitch;
-        //    var switchName = switchButton.Name;
-        //    if (switchName == "switch1") Switch1Check = true;
-        //    if (switchName == "switch2") Switch2Check = true;
-        //    if (switchName == "switch3") Switch3Check = true;
-        //    if (switchName == "switch4") Switch4Check = true;
-        //}
 
         private void MainWindow_Closed(object sender, EventArgs e)
         {
@@ -594,7 +313,7 @@ namespace CopyPlusPlus
             Settings.Default.SwitchCheck[7] = SwitchCopyOriginal.IsOn.ToString();
             Settings.Default.SwitchCheck[8] = TransFromComboBox.SelectedIndex.ToString();
             Settings.Default.SwitchCheck[9] = TransToComboBox.SelectedIndex.ToString();
-            Settings.Default.SwitchCheck[10] = TransEngineComboBox.SelectedIndex.ToString();
+            Settings.Default.SwitchCheck[10] = "3";
             Settings.Default.SwitchCheck[11] = SwitchSelectText.IsOn.ToString();
             Settings.Default.SwitchCheck[12] = SwitchShortcut.IsOn.ToString();
 
@@ -623,66 +342,6 @@ namespace CopyPlusPlus
         public void HideNotifyIcon()
         {
             NotifyIcon.Visibility = Visibility.Visible;
-        }
-
-        public void CheckUpdate()
-        {
-            switch (Settings.Default.LastOpenDate.ToString("G", CultureInfo.GetCultureInfo("en-US")))
-            {
-                // 不再检查
-                case "7/24/1999 12:00:00 AM":
-                    return;
-
-                // 第一次打开初始化日期
-                case "4/16/2021 12:00:00 AM":
-                    Settings.Default.LastOpenDate = DateTime.Today;
-                    Settings.Default.Save();
-                    break;
-
-                default:
-                    var daySpan = DateTime.Today.Subtract(Settings.Default.LastOpenDate);
-                    if (daySpan.Days > 30)
-                    {
-                        var notifyUpdate = new
-                            NotifyUpdate("打扰一下，您已经使用这个软件版本很久啦！\n\n或许已经有新版本了，欢迎前去公众号获取最新版。✨",
-                                "知道啦", "别再提示")
-                        {
-                            Owner = this
-                        };
-                        notifyUpdate.Show();
-                    }
-
-                    break;
-            }
-        }
-
-        private void MainWindow_OnContentRendered(object sender, EventArgs e)
-        {
-            CheckUpdate();
-        }
-
-        private void ShowPay(object sender, MouseButtonEventArgs e)
-        {
-            var payMe = new PayMe
-            {
-                Owner = this
-            };
-            payMe.Show();
-        }
-
-        private void MeatDown(object sender, MouseButtonEventArgs e)
-        {
-            Meat.Text = "🦴";
-        }
-
-        private void MeatUp(object sender, MouseButtonEventArgs e)
-        {
-            Meat.Text = "🍖";
-        }
-
-        private void MeatLeave(object sender, System.Windows.Input.MouseEventArgs e)
-        {
-            Meat.Text = "🍖";
         }
 
         public void OnAutoStart(bool auto)
@@ -720,12 +379,7 @@ namespace CopyPlusPlus
             manual.Show();
         }
 
-        private void OpenHandbook(object sender, RoutedEventArgs e)
-        {
-            Process.Start("https://wy-luke.gitee.io/HandBook/");
-        }
-
-        private void RemainOriginal(object sender, MouseButtonEventArgs e)
+        private void LineOptions(object sender, RoutedEventArgs e)
         {
             var remain = new RemainOriginal();
             remain.Show();
@@ -733,11 +387,14 @@ namespace CopyPlusPlus
 
         private void DiyReplace(object sender, RoutedEventArgs e)
         {
-            var addReplace = new AddReplace
+            try
             {
-                Owner = this
-            };
-            addReplace.Show();
+                var editor = new AddReplace { Owner = this };
+                if (editor.ShowDialog() != true) return;
+                rules = editor.Rules;
+                RefreshRules();
+            }
+            catch (Exception) { MessageBox.Show("无法打开替换规则，请检查用户配置。"); }
         }
     }
 }
