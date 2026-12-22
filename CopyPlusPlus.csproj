@@ -114,6 +114,9 @@
     <Compile Include="IntranetTranslator.cs" />
     <Compile Include="ModelSettings.xaml.cs" />
     <Page Include="ModelSettings.xaml" />
+    <Page Include="HelpWindow.xaml" />
+    <Compile Include="HelpWindow.xaml.cs" />
+    <EmbeddedResource Include="内网翻译说明.txt"><LogicalName>CopyPlusPlus.Help.txt</LogicalName></EmbeddedResource>
     <Reference Include="System.Security" />
     <Compile Include="IconPopup.xaml.cs">
       <DependentUpon>IconPopup.xaml</DependentUpon>

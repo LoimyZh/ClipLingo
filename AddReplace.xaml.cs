@@ -60,7 +60,7 @@ namespace CopyPlusPlus
         }
     }
 
-    public partial class AddReplace : Window
+    public partial class AddReplace
     {
         public ReplacementRules Rules { get; private set; }
 

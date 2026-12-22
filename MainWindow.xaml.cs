@@ -65,14 +65,12 @@ namespace CopyPlusPlus
             SwitchMain.IsOn = Convert.ToBoolean(checkList[0]);
             SwitchSpace.IsOn = Convert.ToBoolean(checkList[1]);
             SwitchWidth.IsOn = Convert.ToBoolean(checkList[2]);
-            SwitchTranslate.IsOn = Convert.ToBoolean(checkList[3]);
+            Mode.SelectedIndex = !Convert.ToBoolean(checkList[3]) ? 0 :
+                !Convert.ToBoolean(checkList[6]) ? 2 : Convert.ToBoolean(checkList[7]) ? 3 : 1;
             SwitchManyPopups.IsOn = Convert.ToBoolean(checkList[4]);
             SwitchAutoStart.IsOn = Convert.ToBoolean(checkList[5]);
-            SwitchPopup.IsOn = Convert.ToBoolean(checkList[6]);
-            SwitchCopyOriginal.IsOn = Convert.ToBoolean(checkList[7]);
             TransFromComboBox.SelectedIndex = Convert.ToInt32(checkList[8]);
             TransToComboBox.SelectedIndex = Convert.ToInt32(checkList[9]);
-            Trans_OnToggled(null, null);
             SwitchSelectText.IsOn = Convert.ToBoolean(checkList[11]);
             SwitchShortcut.IsOn = Convert.ToBoolean(checkList[12]);
 
@@ -178,8 +176,7 @@ namespace CopyPlusPlus
             if (new ModelSettings { Owner = this }.ShowDialog() != true) return;
             ++_translationId;
             RefreshModel();
-            SwitchTranslate.IsOn = true;
-            SwitchPopup.IsOn = true;
+            if (Mode.SelectedIndex == 0) Mode.SelectedIndex = 1;
             SaveSettings();
         }
 
@@ -236,7 +233,7 @@ namespace CopyPlusPlus
             try { text = rules.Apply(text); }
             catch (InvalidOperationException ex) { MessageBox.Show(ex.Message); return; }
 
-            if (SwitchTranslate.IsOn && !string.IsNullOrWhiteSpace(text))
+            if (TranslateEnabled && !string.IsNullOrWhiteSpace(text))
             {
                 var sequence = GetClipboardSequenceNumber();
                 var from = TransFromComboBox.Text;
@@ -258,26 +255,48 @@ namespace CopyPlusPlus
                         MessageBox.Show(ex is InvalidOperationException ? ex.Message : "请检查模型设置和网络连接。", "内网翻译失败");
                     return;
                 }
-                if (id != _translationId || !SwitchTranslate.IsOn) return;
-                if (SwitchPopup.IsOn)
+                if (id != _translationId || !TranslateEnabled) return;
+                if (ShowResult)
                 {
                     var result = SwitchManyPopups.IsOn ? new TranslateResult() :
                         (singleResult != null && singleResult.IsVisible ? singleResult : (singleResult = new TranslateResult()));
                     result.Present(text, translated, from + "   →   " + to);
                 }
                 if (sequence != GetClipboardSequenceNumber()) return;
-                if (!SwitchCopyOriginal.IsOn) text = translated;
+                if (!KeepSource) text = translated;
             }
 
             try { Clipboard.SetDataObject(text, true); }
             catch (ExternalException) { MessageBox.Show("剪贴板忙，请重试。"); }
         }
 
-        private void Trans_OnToggled(object sender, RoutedEventArgs e)
+        private bool TranslateEnabled => Mode.SelectedIndex > 0;
+        private bool ShowResult => Mode.SelectedIndex == 1 || Mode.SelectedIndex == 3;
+        private bool KeepSource => Mode.SelectedIndex == 3;
+
+        private void ModeChanged(object sender, SelectionChangedEventArgs e)
         {
-            SwitchPopup.IsEnabled = SwitchTranslate.IsOn;
-            SwitchManyPopups.IsEnabled = SwitchCopyOriginal.IsEnabled = SwitchTranslate.IsOn && SwitchPopup.IsOn;
-            if (!SwitchPopup.IsOn) SwitchCopyOriginal.IsOn = false;
+            ++_translationId;
+            SwitchManyPopups.Visibility = ShowResult ? Visibility.Visible : Visibility.Collapsed;
+            TransFromComboBox.IsEnabled = TransToComboBox.IsEnabled = TranslateEnabled;
+            ModeHint.Text = new[] {
+                "只处理文本并复制结果，不请求模型。",
+                "打开译文窗口，同时将译文复制到剪贴板。",
+                "翻译完成后直接粘贴译文，不打开窗口。",
+                "打开译文窗口，剪贴板保留清理和替换后的原文。"
+            }[Mode.SelectedIndex];
+        }
+
+        private void HelpKey(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.F1) return;
+            e.Handled = true;
+            OpenHelp(sender, e);
+        }
+
+        private void OpenHelp(object sender, RoutedEventArgs e)
+        {
+            new HelpWindow { Owner = this }.ShowDialog();
         }
 
         private void RefreshModel()
@@ -306,11 +325,11 @@ namespace CopyPlusPlus
             Settings.Default.SwitchCheck[0] = SwitchMain.IsOn.ToString();
             Settings.Default.SwitchCheck[1] = SwitchSpace.IsOn.ToString();
             Settings.Default.SwitchCheck[2] = SwitchWidth.IsOn.ToString();
-            Settings.Default.SwitchCheck[3] = SwitchTranslate.IsOn.ToString();
+            Settings.Default.SwitchCheck[3] = TranslateEnabled.ToString();
             Settings.Default.SwitchCheck[4] = SwitchManyPopups.IsOn.ToString();
             Settings.Default.SwitchCheck[5] = SwitchAutoStart.IsOn.ToString();
-            Settings.Default.SwitchCheck[6] = SwitchPopup.IsOn.ToString();
-            Settings.Default.SwitchCheck[7] = SwitchCopyOriginal.IsOn.ToString();
+            Settings.Default.SwitchCheck[6] = ShowResult.ToString();
+            Settings.Default.SwitchCheck[7] = KeepSource.ToString();
             Settings.Default.SwitchCheck[8] = TransFromComboBox.SelectedIndex.ToString();
             Settings.Default.SwitchCheck[9] = TransToComboBox.SelectedIndex.ToString();
             Settings.Default.SwitchCheck[10] = "3";
@@ -382,7 +401,8 @@ namespace CopyPlusPlus
         private void LineOptions(object sender, RoutedEventArgs e)
         {
             var remain = new RemainOriginal();
-            remain.Show();
+            remain.Owner = this;
+            remain.ShowDialog();
         }
 
         private void DiyReplace(object sender, RoutedEventArgs e)

@@ -6,6 +6,6 @@
         mc:Ignorable="d"
         Title="IconPopup" Opacity="1" Background="Transparent" AllowsTransparency="True" WindowStyle="None" ResizeMode="NoResize" Width="33" Height="32" Closed="OnClosed" Focusable="False" Topmost="True" ShowActivated="False" ShowInTaskbar="False">
     <Grid MouseEnter="Icon_OnMouseEnter" MouseLeave="Icon_OnMouseLeave">
-        <Image x:Name="Icon" Source="/images/icon-circle.png" Cursor="Hand" HorizontalAlignment="Center" Margin="2,2,2,2" RenderOptions.BitmapScalingMode="HighQuality" MouseLeftButtonDown="OnLeftMouseDown" VerticalAlignment="Center" />
+        <Border x:Name="Icon" Background="#096E83" CornerRadius="7" Cursor="Hand" Margin="1" MouseLeftButtonDown="OnLeftMouseDown" ToolTip="处理选中文字"><TextBlock Foreground="White" FontWeight="Bold" Text="C+" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
     </Grid>
 </Window>

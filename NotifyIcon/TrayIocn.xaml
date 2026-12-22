@@ -3,11 +3,11 @@
                     xmlns:tb="http://www.hardcodet.net/taskbar"
                     xmlns:local="clr-namespace:CopyPlusPlus.NotifyIcon">
 
-    <ContextMenu x:Shared="false" x:Key="SysTrayMenu">
+    <ContextMenu x:Shared="false" x:Key="SysTrayMenu" FontFamily="Microsoft YaHei UI" FontSize="13" Foreground="#193550" Padding="4">
         <!-- <MenuItem Header="显示界面" Command="{StaticResource ReopenMainWindowCommand}" /> -->
-        <MenuItem Header="恢复软件" Command="{Binding EnableApp}" />
-        <MenuItem Header="禁用软件" Command="{Binding DisableApp}" />
-        <!--<Separator />-->
+        <MenuItem Header="恢复快捷键和划词" Command="{Binding EnableApp}" />
+        <MenuItem Header="暂停快捷键和划词" Command="{Binding DisableApp}" />
+        <Separator/>
         <MenuItem Header="退出" Command="{Binding ExitApplicationCommand}" />
     </ContextMenu>
 

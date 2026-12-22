@@ -3,7 +3,7 @@ using System.Windows;
 
 namespace CopyPlusPlus
 {
-    public partial class ModelSettings : Window
+    public partial class ModelSettings
     {
         private IntranetTranslator config = new IntranetTranslator();
         private bool loadingPrompt;

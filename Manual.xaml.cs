@@ -29,7 +29,7 @@ namespace CopyPlusPlus
 
         private void MergeLineBtn_Click(object sender, RoutedEventArgs e)
         {
-            if (_lineStatus) return;
+            if (_lineStatus || !Clipboard.ContainsText()) return;
             _lineStatus = true;
 
             if (!Clipboard.ContainsText()) return;
@@ -74,13 +74,13 @@ namespace CopyPlusPlus
 
         private void MergeSpacesBtn_Click(object sender, RoutedEventArgs e)
         {
-            if (_spaceStatus) return;
+            if (_spaceStatus || !Clipboard.ContainsText()) return;
             _spaceStatus = true;
 
             if (!Clipboard.ContainsText()) return;
 
             var text = Clipboard.GetText();
-            for (var counter = 0; counter < text.Length - 1; counter++)
+            for (var counter = 0; counter < text.Length; counter++)
                 if (counter >= 0 && text[counter] == ' ')
                 {
                     text = text.Remove(counter, 1);
@@ -114,15 +114,6 @@ namespace CopyPlusPlus
             catch (Exception) { MessageBox.Show(this, "替换失败，请检查规则或剪贴板。"); }
         }
 
-        private void PinSwitch(object sender, RoutedEventArgs e)
-        {
-            Topmost = !Topmost;
-            var converter = new BrushConverter();
-            Pin.Background = Pin.Background.ToString() == "#FFFFFEFF"
-                ? (Brush)converter.ConvertFromString("#00F6F2F2")
-                : (Brush)converter.ConvertFromString("#FFFFFEFF");
-        }
-
         private void Manual_OnClosed(object sender, EventArgs e)
         {
             _mainWindow.Show();
@@ -132,7 +123,8 @@ namespace CopyPlusPlus
         private void OnMergeRight(object sender, MouseButtonEventArgs e)
         {
             var remain = new RemainOriginal();
-            remain.Show();
+            remain.Owner = this;
+            remain.ShowDialog();
         }
     }
 }
