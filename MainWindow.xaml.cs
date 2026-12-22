@@ -133,19 +133,6 @@ namespace CopyPlusPlus
 
             if (SwitchSelectText.IsOn == false) return;
 
-            //var clipboardBefore = Clipboard.GetText();
-            ////var clipboardBefore = Clipboard.GetData(DataFormats.Rtf);
-
-            //Clipboard.Clear();
-            ////await Task.Delay(11);
-            //Thread.Sleep(11);
-
-            //SendKeys.SendWait("^c");
-            ////await Task.Delay(666);
-            //Thread.Sleep(1111);
-
-            //if (Clipboard.ContainsText())
-
             try
             {
                 var transform = PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice;
@@ -155,7 +142,6 @@ namespace CopyPlusPlus
                     Left = mouse.X + IconPopupX,
                     Top = mouse.Y + IconPopupY,
                     MouseLocation = _p
-                    //CopiedText = Clipboard.GetText()
                 };
                 iconPopup.Show();
             }
@@ -164,17 +150,30 @@ namespace CopyPlusPlus
                 // ignored
             }
 
-            //Clipboard.SetDataObject(clipboardBefore, true);
         }
 
         [DllImport("user32.dll")]
         internal static extern uint GetClipboardSequenceNumber();
         private int _translationId;
+        private TranslationNotice notice;
+        private TranslationNotice Notice => notice ?? (notice = new TranslationNotice());
+
+        private int BeginOperation()
+        {
+            notice?.Dismiss();
+            return ++_translationId;
+        }
+
+        private void ReportError(string title, string detail)
+        {
+            if (Mode.SelectedIndex == 2) Notice.Warning(title, detail);
+            else MessageBox.Show(detail, title);
+        }
 
         private void ConfigureModel(object sender, RoutedEventArgs e)
         {
             if (new ModelSettings { Owner = this }.ShowDialog() != true) return;
-            ++_translationId;
+            BeginOperation();
             RefreshModel();
             if (Mode.SelectedIndex == 0) Mode.SelectedIndex = 1;
             SaveSettings();
@@ -182,7 +181,13 @@ namespace CopyPlusPlus
 
         public async void ProcessText(string text)
         {
-            var id = ++_translationId;
+            // Hooks may run without the WPF synchronization context.
+            if (!Dispatcher.CheckAccess() || !(SynchronizationContext.Current is System.Windows.Threading.DispatcherSynchronizationContext))
+            {
+                Dispatcher.InvokeAsync(() => ProcessText(text));
+                return;
+            }
+            var id = BeginOperation();
             // 去掉 CAJ viewer 造成的莫名的空格符号
             text = text.Replace("", "");
 
@@ -231,8 +236,14 @@ namespace CopyPlusPlus
                     }
 
             try { text = rules.Apply(text); }
-            catch (InvalidOperationException ex) { MessageBox.Show(ex.Message); return; }
+            catch (InvalidOperationException ex) { ReportError("文本处理失败", ex.Message); return; }
 
+            bool silent = Mode.SelectedIndex == 2;
+            if (silent && string.IsNullOrWhiteSpace(text))
+            {
+                Notice.Warning("没有可翻译的文字", "请检查选文和替换规则。");
+                return;
+            }
             if (TranslateEnabled && !string.IsNullOrWhiteSpace(text))
             {
                 var sequence = GetClipboardSequenceNumber();
@@ -244,15 +255,16 @@ namespace CopyPlusPlus
                     var config = IntranetTranslator.Load();
                     if (string.IsNullOrEmpty(config.Address))
                     {
-                        MessageBox.Show("请先在“模型设置”中填写内网地址。");
+                        ReportError("未配置模型", "请先在“模型设置”中填写内网地址。");
                         return;
                     }
+                    if (silent) Notice.Translating();
                     translated = await config.TranslateAsync(text, from, to);
                 }
                 catch (Exception ex)
                 {
                     if (id == _translationId)
-                        MessageBox.Show(ex is InvalidOperationException ? ex.Message : "请检查模型设置和网络连接。", "内网翻译失败");
+                        ReportError("翻译失败", ex is InvalidOperationException ? ex.Message : "请检查模型设置和网络连接。");
                     return;
                 }
                 if (id != _translationId || !TranslateEnabled) return;
@@ -262,12 +274,20 @@ namespace CopyPlusPlus
                         (singleResult != null && singleResult.IsVisible ? singleResult : (singleResult = new TranslateResult()));
                     result.Present(text, translated, from + "   →   " + to);
                 }
-                if (sequence != GetClipboardSequenceNumber()) return;
+                if (sequence != GetClipboardSequenceNumber())
+                {
+                    if (silent) Notice.Warning("翻译完成，未复制", "剪贴板已有新内容，已保留新内容。");
+                    return;
+                }
                 if (!KeepSource) text = translated;
             }
 
-            try { Clipboard.SetDataObject(text, true); }
-            catch (ExternalException) { MessageBox.Show("剪贴板忙，请重试。"); }
+            try
+            {
+                Clipboard.SetDataObject(text, true);
+                if (silent) Notice.Copied();
+            }
+            catch (ExternalException) { ReportError("复制失败", "剪贴板正被占用，请重试。"); }
         }
 
         private bool TranslateEnabled => Mode.SelectedIndex > 0;
@@ -276,13 +296,13 @@ namespace CopyPlusPlus
 
         private void ModeChanged(object sender, SelectionChangedEventArgs e)
         {
-            ++_translationId;
+            BeginOperation();
             SwitchManyPopups.Visibility = ShowResult ? Visibility.Visible : Visibility.Collapsed;
             TransFromComboBox.IsEnabled = TransToComboBox.IsEnabled = TranslateEnabled;
             ModeHint.Text = new[] {
                 "只处理文本并复制结果，不请求模型。",
                 "打开译文窗口，同时将译文复制到剪贴板。",
-                "翻译完成后直接粘贴译文，不打开窗口。",
+                "右下角提示“译文已复制”后，按 Ctrl + V 粘贴。",
                 "打开译文窗口，剪贴板保留清理和替换后的原文。"
             }[Mode.SelectedIndex];
         }
@@ -342,7 +362,6 @@ namespace CopyPlusPlus
         private void MainWindow_OnStateChanged(object sender, EventArgs e)
         {
             if (WindowState != WindowState.Minimized) return;
-            //NotifyIcon.Visibility = Visibility.Visible;
             NotifyIcon.ShowBalloonTip("Copy++", "软件已最小化至托盘，点击图标显示主界面，右键可退出", BalloonIcon.Info);
 
             Hide();
