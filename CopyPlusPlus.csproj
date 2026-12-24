@@ -82,6 +82,9 @@
     <Compile Include="ModelSettings.xaml.cs" />
     <Page Include="ModelSettings.xaml" />
     <Page Include="HelpWindow.xaml" />
+    <Compile Include="TextFormat.cs" />
+    <Page Include="FormatWindow.xaml" />
+    <Compile Include="FormatWindow.xaml.cs" />
     <Page Include="TranslationNotice.xaml" />
     <Compile Include="TranslationNotice.xaml.cs" />
     <Compile Include="HelpWindow.xaml.cs" />

@@ -1,4 +1,4 @@
-﻿<mah:MetroWindow xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Style="{StaticResource CopyWindow}" x:Class="CopyPlusPlus.Manual" Title="手动处理" Width="340" Height="230" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" WindowStartupLocation="CenterScreen" Closed="Manual_OnClosed">
+﻿<mah:MetroWindow xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Style="{StaticResource CopyWindow}" x:Class="CopyPlusPlus.Manual" Title="手动处理" Width="340" Height="266" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" WindowStartupLocation="CenterScreen" Closed="Manual_OnClosed">
  <Border Style="{StaticResource Panel}" Margin="14">
   <StackPanel>
    <DockPanel Margin="0,0,0,10">
@@ -11,6 +11,7 @@
     <Button Content="全角转半角" Click="WidthBtn_Click" Style="{StaticResource Soft}" Margin="0,0,4,8"/>
     <Button Content="应用替换规则" Click="ApplyRules" Style="{StaticResource Primary}" Margin="4,0,0,8"/>
    </UniformGrid>
+   <Button Content="论文与文本格式 · 本次转换" Style="{StaticResource Soft}" Click="FormatClick" Margin="0,0,0,8"/>
    <TextBlock Text="关闭此窗口后恢复快捷键和划词。" Foreground="#53748D"/>
   </StackPanel>
  </Border>

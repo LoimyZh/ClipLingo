@@ -2,10 +2,10 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="ClipLingo" Width="312" SizeToContent="Height" WindowStyle="None"
- AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+ AllowsTransparency="False" Background="#172E49" ResizeMode="NoResize"
  ShowActivated="False" ShowInTaskbar="False" Topmost="True" Focusable="False"
  FontFamily="Microsoft YaHei UI" IsHitTestVisible="False">
- <Border Background="#F8172E49" CornerRadius="9" Padding="16,13">
+ <Border Background="#172E49" CornerRadius="9" Padding="16,13">
   <DockPanel>
    <Border x:Name="Badge" Width="28" Height="28" CornerRadius="14" VerticalAlignment="Center" Margin="0,0,12,0">
     <TextBlock x:Name="Symbol" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="16"/>

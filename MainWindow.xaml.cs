@@ -4,8 +4,6 @@ using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -48,7 +46,7 @@ namespace CopyPlusPlus
         {
             InitializeComponent();
 
-            Title = "ClipLingo   v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+            Title = "ClipLingo   v" + Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
             NotifyIcon = (TaskbarIcon)FindResource("MyNotifyIcon");
             NotifyIcon.Visibility = Visibility.Visible;
 
@@ -65,7 +63,9 @@ namespace CopyPlusPlus
             var checkList = Settings.Default.SwitchCheck.Cast<string>().ToList();
             SwitchMain.IsOn = Convert.ToBoolean(checkList[0]);
             SwitchSpace.IsOn = Convert.ToBoolean(checkList[1]);
-            SwitchWidth.IsOn = Convert.ToBoolean(checkList[2]);
+            Format = checkList.Count > 13 ? Newtonsoft.Json.JsonConvert.DeserializeObject<TextFormat>(checkList[13])
+                : new TextFormat { WidthMode = Convert.ToBoolean(checkList[2]) ? 1 : 0 };
+            FormatLabel.Text = "格式处理  ·  " + Format.Summary();
             Mode.SelectedIndex = !Convert.ToBoolean(checkList[3]) ? 0 :
                 !Convert.ToBoolean(checkList[6]) ? 2 : Convert.ToBoolean(checkList[7]) ? 3 : 1;
             SwitchManyPopups.IsOn = Convert.ToBoolean(checkList[4]);
@@ -86,7 +86,7 @@ namespace CopyPlusPlus
             _globalMouseKeyHook.MouseWheel += OnMouseWheel;
 
             var keySequence = Sequence.FromString("Control+C,Control+C");
-            Action actionAfterCopy = AfterKeySequence;
+            Action actionAfterCopy = () => Dispatcher.InvokeAsync(AfterKeySequence);
             Hook.GlobalEvents().OnSequence(new Dictionary<Sequence, Action>
             {
                 { keySequence, actionAfterCopy }
@@ -168,7 +168,11 @@ namespace CopyPlusPlus
         private void ReportError(string title, string detail)
         {
             if (Mode.SelectedIndex == 2) Notice.Warning(title, detail);
-            else MessageBox.Show(detail, title);
+            else
+            {
+                notice?.Dismiss();
+                MessageBox.Show(detail, title);
+            }
         }
 
         private void ConfigureModel(object sender, RoutedEventArgs e)
@@ -194,50 +198,10 @@ namespace CopyPlusPlus
             // 去掉 CAJ viewer 造成的莫名的空格符号
             text = text.Replace("", "");
 
-            // 全角转半角
-            if (SwitchWidth.IsOn) text = text.Normalize(NormalizationForm.FormKC);
-
-            if (SwitchMain.IsOn || SwitchSpace.IsOn)
-                if (text.Length > 1)
-                    for (var counter = 0; counter < text.Length; ++counter)
-                    {
-                        // 合并换行
-                        if (SwitchMain.IsOn && counter >= 0 && text[counter] == '\r')
-                        {
-                            if (counter > 0)
-                            {
-                                // 如果检测到句号结尾,则不去掉换行
-                                if (text[counter - 1] == '。' && RemainChinese) continue;
-                                if (text[counter - 1] == '.' && RemainEnglish) continue;
-                            }
-
-                            // 去除换行
-                            try
-                            {
-                                text = text.Remove(counter, 2);
-                            }
-                            catch
-                            {
-                                text = text.Remove(counter, 1);
-                            }
-
-                            --counter;
-
-                            // 判断 非负数越界 或 句末
-                            if (counter >= 0 && counter != text.Length - 1)
-                                // 判断 非中文 结尾, 则加一个空格
-                                if (!Regex.IsMatch(text[counter].ToString(), "[\n ，。？！《》\u4e00-\u9fa5]"))
-                                    text = text.Insert(counter + 1, " ");
-                        }
-
-                        // 去除空格
-                        if (SwitchSpace.IsOn && counter >= 0 && text[counter] == ' ')
-                        {
-                            text = text.Remove(counter, 1);
-                            --counter;
-                        }
-                    }
-
+            if (SwitchMain.IsOn)
+                text = TextFormat.MergeLines(text, RemainChinese, RemainEnglish);
+            text = Format.Apply(text);
+            if (SwitchSpace.IsOn) text = text.Replace(" ", "").Replace("　", "");
             try { text = rules.Apply(text); }
             catch (InvalidOperationException ex) { ReportError("文本处理失败", ex.Message); return; }
 
@@ -261,7 +225,9 @@ namespace CopyPlusPlus
                         ReportError("未配置模型", "请先在“服务设置”中添加翻译服务。");
                         return;
                     }
-                    if (silent) Notice.Translating();
+                    Notice.Translating();
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                    if (id != _translationId) return;
                     translated = await config.TranslateAsync(text, from, to);
                 }
                 catch (Exception ex)
@@ -273,6 +239,7 @@ namespace CopyPlusPlus
                 if (id != _translationId || !TranslateEnabled) return;
                 if (ShowResult)
                 {
+                    notice?.Dismiss();
                     var result = SwitchManyPopups.IsOn ? new TranslateResult() :
                         (singleResult != null && singleResult.IsVisible ? singleResult : (singleResult = new TranslateResult()));
                     result.Present(text, translated, from + "   →   " + to);
@@ -382,6 +349,17 @@ namespace CopyPlusPlus
                 MessageBox.Show("未能保存服务选择，已重新读取配置。");
             }
         }
+        internal TextFormat Format { get; private set; }
+
+        private void FormatClick(object sender, RoutedEventArgs e)
+        {
+            var editor = new FormatWindow(Format) { Owner = this };
+            if (editor.ShowDialog() != true) return;
+            Format = editor.ReadFields();
+            FormatLabel.Text = "格式处理  ·  " + Format.Summary();
+            SaveSettings();
+        }
+
         private void RefreshRules()
         {
             RulesButton.Content = "自定义替换  ·  " + rules.Count(r => r.Enabled);
@@ -397,7 +375,10 @@ namespace CopyPlusPlus
             // 记录每个Switch的状态,以便下次打开恢复
             Settings.Default.SwitchCheck[0] = SwitchMain.IsOn.ToString();
             Settings.Default.SwitchCheck[1] = SwitchSpace.IsOn.ToString();
-            Settings.Default.SwitchCheck[2] = SwitchWidth.IsOn.ToString();
+            Settings.Default.SwitchCheck[2] = (Format.WidthMode == 1).ToString();
+            var formats = Newtonsoft.Json.JsonConvert.SerializeObject(Format);
+            if (Settings.Default.SwitchCheck.Count == 13) Settings.Default.SwitchCheck.Add(formats);
+            else Settings.Default.SwitchCheck[13] = formats;
             Settings.Default.SwitchCheck[3] = TranslateEnabled.ToString();
             Settings.Default.SwitchCheck[4] = SwitchManyPopups.IsOn.ToString();
             Settings.Default.SwitchCheck[5] = SwitchAutoStart.IsOn.ToString();

@@ -12,6 +12,12 @@ namespace CopyPlusPlus
             ((System.Windows.Controls.TextBox)sender).ScrollToHome();
         }
 
+        private void StarClick(object sender, RoutedEventArgs e)
+        {
+            try { System.Diagnostics.Process.Start("https://github.com/LoimyZh/ClipLingo"); }
+            catch (Exception) { MessageBox.Show(this, "无法打开默认浏览器。"); }
+        }
+
         public HelpWindow()
         {
             InitializeComponent();

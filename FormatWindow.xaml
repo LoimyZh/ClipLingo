@@ -1,0 +1,35 @@
+﻿<mah:MetroWindow xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="CopyPlusPlus.FormatWindow" Style="{StaticResource CopyWindow}" Title="论文与文本格式" Width="568" Height="612" MinWidth="490" MinHeight="365" WindowStartupLocation="CenterOwner">
+ <DockPanel Margin="16">
+  <DockPanel LastChildFill="False" DockPanel.Dock="Bottom" Margin="0,6,0,0">
+   <Button x:Name="Save" DockPanel.Dock="Right" Content="保存设置" Click="SaveClick" Style="{StaticResource Primary}"/>
+   <Button DockPanel.Dock="Right" Content="取消" Margin="0,0,8,0" IsCancel="True" Style="{StaticResource Soft}"/>
+   <Button DockPanel.Dock="Left" Content="全部关闭" Click="Reset" Style="{StaticResource Soft}"/>
+  </DockPanel>
+  <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+   <Border Style="{StaticResource Panel}"><StackPanel>
+    <UniformGrid Rows="1">
+     <StackPanel Margin="0,0,8,0"><TextBlock Text="全角与半角" Style="{StaticResource Heading}"/><ComboBox x:Name="Widths" Margin="0,8,0,0" SelectionChanged="Changed"/></StackPanel>
+     <StackPanel Margin="8,0,0,0"><TextBlock Text="英文大小写" Style="{StaticResource Heading}"/><ComboBox x:Name="Letters" Margin="0,8,0,0" SelectionChanged="Changed"/></StackPanel>
+    </UniformGrid>
+    <DockPanel Margin="0,12,0,0"><CheckBox x:Name="Keep" Content="保留术语写法" Click="Changed" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBox x:Name="Terms" ToolTip="用空格或逗号分隔，如 DNA RNA iPhone" TextChanged="Changed" IsEnabled="{Binding IsChecked,ElementName=Keep}"/></DockPanel>
+    <TextBlock Foreground="#53748D" Margin="0,8,0,0" TextWrapping="Wrap" Text="标题式会小写中间的 of、the 等短词。宽度转换包括英文字母、数字、标点和空格。"/>
+   </StackPanel></Border>
+   <Border Style="{StaticResource Panel}"><StackPanel>
+    <TextBlock Text="移除数字引用" Style="{StaticResource Heading}"/>
+    <UniformGrid Rows="1" Margin="0,10,0,8">
+     <CheckBox x:Name="Square" Content="[1, 3–5]" Click="Changed"/>
+     <CheckBox x:Name="Corner" Content="【2】" Click="Changed"/>
+     <CheckBox x:Name="Round" Content="(3)" Click="Changed"/>
+     <CheckBox x:Name="Curly" Content="{}{4}" Click="Changed"/>
+    </UniformGrid>
+    <TextBlock TextWrapping="Wrap" Foreground="#53748D" Text="只删除括号和其中的数字列表，兼容全角写法。年份、公式编号和数组下标也可能匹配，请先预览。"/>
+   </StackPanel></Border>
+   <Border Style="{StaticResource Panel}"><StackPanel>
+    <TextBlock Text="原文" Style="{StaticResource Heading}"/>
+    <TextBox x:Name="Sample" TextChanged="Changed" Height="55" VerticalContentAlignment="Top" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,6,0,8"/>
+    <TextBlock Text="格式预览" Style="{StaticResource Heading}"/>
+    <TextBox x:Name="Preview" IsReadOnly="True" Height="55" VerticalContentAlignment="Top" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"/>
+   </StackPanel></Border>
+  </StackPanel></ScrollViewer>
+ </DockPanel>
+</mah:MetroWindow>
