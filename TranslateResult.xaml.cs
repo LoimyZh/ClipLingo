@@ -13,10 +13,10 @@ namespace CopyPlusPlus
             SourceText.Text = source;
             TextBox.Text = result;
             TextBox.ScrollToHome();
-            Hint.Text = "Esc 关闭";
+            Hint.Text = ShowActivated ? "Esc 关闭" : "自动划词 · 未复制";
             if (!IsVisible) Show();
             WindowState = WindowState.Normal;
-            Activate();
+            if (ShowActivated) Activate();
         }
 
         private void OnKey(object sender, KeyEventArgs e)

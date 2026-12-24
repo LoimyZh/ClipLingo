@@ -88,8 +88,9 @@ namespace CopyPlusPlus
         private static extern bool GetCursorPos(out POINT lpPoint);
 
         [Obsolete]
-        private static async void OnMouseDownExt(object sender, MouseEventArgs e)
+        private async void OnMouseDownExt(object sender, MouseEventArgs e)
         {
+            StartDrag(e);
             if (e.Clicks != 1) return;
 
             await Task.Delay(5);
@@ -112,6 +113,7 @@ namespace CopyPlusPlus
         {
             if (!GlobalSwitch) return;
 
+            if (AutoSelect.IsOn) { FinishDrag(new Point(e.X, e.Y)); return; }
             if (SwitchSelectText.IsOn == false) return;
 
             try
@@ -145,9 +147,9 @@ namespace CopyPlusPlus
             return ++_translationId;
         }
 
-        private void ReportError(string title, string detail)
+        private void ReportError(string title, string detail, bool automatic = false)
         {
-            if (Mode.SelectedIndex == 2) Notice.Warning(title, detail);
+            if (automatic || Mode.SelectedIndex == 2) Notice.Warning(title, detail);
             else
             {
                 notice?.Dismiss();
@@ -168,14 +170,15 @@ namespace CopyPlusPlus
 
         public void ProcessText(string text) => ProcessSelection(text, false, false);
 
-        private async void ProcessSelection(string text, bool formatOnly, bool direct)
+        private async void ProcessSelection(string text, bool formatOnly, bool direct, bool automatic = false)
         {
             // Hooks may run without the WPF synchronization context.
             if (!Dispatcher.CheckAccess() || !(SynchronizationContext.Current is System.Windows.Threading.DispatcherSynchronizationContext))
             {
-                Dispatcher.InvokeAsync(() => ProcessSelection(text, formatOnly, direct));
+                Dispatcher.InvokeAsync(() => ProcessSelection(text, formatOnly, direct, automatic));
                 return;
             }
+            if (automatic && !CanAutoTranslate) return;
             var id = BeginOperation();
             // 去掉 CAJ viewer 造成的莫名的空格符号
             text = text.Replace("", "");
@@ -185,11 +188,11 @@ namespace CopyPlusPlus
             text = Format.Apply(text);
             if (SwitchSpace.IsOn) text = text.Replace(" ", "").Replace("　", "");
             try { text = rules.Apply(text); }
-            catch (InvalidOperationException ex) { ReportError("文本处理失败", ex.Message); return; }
+            catch (InvalidOperationException ex) { ReportError("文本处理失败", ex.Message, automatic); return; }
 
             bool translate = !formatOnly && (TranslateEnabled || direct);
-            bool silent = translate && Mode.SelectedIndex == 2;
-            if (silent && string.IsNullOrWhiteSpace(text))
+            bool silent = !automatic && translate && Mode.SelectedIndex == 2;
+            if ((automatic || silent) && string.IsNullOrWhiteSpace(text))
             {
                 Notice.Warning("没有可翻译的文字", "请检查选文和替换规则。");
                 return;
@@ -212,16 +215,22 @@ namespace CopyPlusPlus
                         id != _translationId || !GlobalSwitch || sequence != GetClipboardSequenceNumber())) return;
                     Notice.Translating();
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
-                    if (id != _translationId) return;
+                    if (id != _translationId || (automatic && !CanAutoTranslate)) return;
                     translated = await config.TranslateAsync(text, from, to);
                 }
                 catch (Exception ex)
                 {
                     if (id == _translationId)
-                        ReportError("翻译失败", ex is InvalidOperationException ? ex.Message : "请检查模型设置和网络连接。");
+                        ReportError("翻译失败", ex is InvalidOperationException ? ex.Message : "请检查模型设置和网络连接。", automatic);
                     return;
                 }
                 if (id != _translationId) return;
+                if (automatic)
+                {
+                    notice?.Dismiss();
+                    if (CanAutoTranslate) ShowReading(text, translated, from + "   →   " + to);
+                    return;
+                }
                 if (ShowResult || (direct && !TranslateEnabled))
                 {
                     notice?.Dismiss();
@@ -252,6 +261,7 @@ namespace CopyPlusPlus
         private void ModeChanged(object sender, SelectionChangedEventArgs e)
         {
             BeginOperation();
+            if (!TranslateEnabled) AutoSelect.IsOn = false;
             SwitchManyPopups.Visibility = ShowResult ? Visibility.Visible : Visibility.Collapsed;
             TransFromComboBox.IsEnabled = TransToComboBox.IsEnabled = TranslateEnabled || shortcuts.DirectOn;
             ModeHint.Text = new[] {
@@ -288,6 +298,7 @@ namespace CopyPlusPlus
         private bool updatingServices;
         private void RefreshModel()
         {
+            AutoSelect.IsOn = false;
             updatingServices = true;
             try
             {
@@ -317,6 +328,7 @@ namespace CopyPlusPlus
         private void ServiceChanged(object sender, SelectionChangedEventArgs e)
         {
             if (updatingServices || Services.SelectedIndex < 0) return;
+            AutoSelect.IsOn = false;
             BeginOperation();
             try
             {

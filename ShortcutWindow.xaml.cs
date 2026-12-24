@@ -74,8 +74,8 @@ namespace CopyPlusPlus
             PrimaryKey.Text = ShortcutSettings.Label(primary);
             DirectKey.Text = ShortcutSettings.Label(direct);
             Behavior.Text = DirectOn.IsChecked == true
-                ? "常用键只处理格式。独立键翻译选文，即使主界面关闭翻译也会弹窗显示译文。"
-                : "常用键按主界面的翻译模式执行。独立键已关闭，选中文字不会自动翻译。";
+                ? "常用键只整理文字，独立键才翻译。主界面选“关闭翻译”时，独立键仍会弹窗并复制译文。鼠标划词请在主界面设置。"
+                : "常用键按主界面模式处理。想用两个按键分别整理和翻译，请勾选独立翻译快捷键。无需按键的自动划词在主界面开启。";
         }
 
         private void Record(object sender, KeyEventArgs e)

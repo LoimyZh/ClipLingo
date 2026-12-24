@@ -39,7 +39,7 @@ namespace CopyPlusPlus
         public bool GlobalSwitch
         {
             get => active;
-            set { if (value != active) { active = value; BindKeys(); } }
+            set { if (value != active) { active = value; if (!active) AutoSelect.IsOn = false; BindKeys(); } }
         }
 
         private void SetupKeys(string json, bool enabled)
@@ -84,7 +84,8 @@ namespace CopyPlusPlus
         private void EditShortcuts(object sender, RoutedEventArgs e)
         {
             bool resume = active;
-            GlobalSwitch = false;
+            active = false;
+            BindKeys();
             try
             {
                 var editor = new ShortcutWindow(shortcuts) { Owner = this };
@@ -92,7 +93,7 @@ namespace CopyPlusPlus
                 shortcuts = editor.Result;
                 SaveSettings();
             }
-            finally { GlobalSwitch = resume; }
+            finally { active = resume; BindKeys(); }
         }
 
         private void CopyGesture(object sender, Forms.KeyEventArgs e)

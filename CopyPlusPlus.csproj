@@ -70,6 +70,8 @@
     <Reference Include="System.Xml" />
     <Reference Include="System.Core" />
     <Reference Include="WindowsBase" />
+    <Reference Include="UIAutomationClient" />
+    <Reference Include="UIAutomationTypes" />
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
   </ItemGroup>
@@ -86,6 +88,7 @@
     <Page Include="ShortcutWindow.xaml" />
     <Compile Include="ShortcutWindow.xaml.cs" />
     <Compile Include="MainWindow.Shortcuts.cs" />
+    <Compile Include="MainWindow.AutoSelection.cs" />
     <Page Include="FormatWindow.xaml" />
     <Compile Include="FormatWindow.xaml.cs" />
     <Page Include="TranslationNotice.xaml" />
