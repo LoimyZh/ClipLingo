@@ -83,6 +83,9 @@
     <Page Include="ModelSettings.xaml" />
     <Page Include="HelpWindow.xaml" />
     <Compile Include="TextFormat.cs" />
+    <Page Include="ShortcutWindow.xaml" />
+    <Compile Include="ShortcutWindow.xaml.cs" />
+    <Compile Include="MainWindow.Shortcuts.cs" />
     <Page Include="FormatWindow.xaml" />
     <Compile Include="FormatWindow.xaml.cs" />
     <Page Include="TranslationNotice.xaml" />

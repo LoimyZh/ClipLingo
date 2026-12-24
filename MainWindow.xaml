@@ -2,7 +2,7 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls" Title="ClipLingo" Icon="/copy.ico" ShowIconOnTitleBar="True" PreviewKeyDown="HelpKey" TitleCharacterCasing="Normal"
  WindowTitleBrush="#172E49" NonActiveWindowTitleBrush="#334B65" WindowTransitionsEnabled="False"
- Width="550" Height="512" MinWidth="520" MinHeight="310" WindowStartupLocation="CenterScreen"
+ Width="550" Height="538" MinWidth="520" MinHeight="310" WindowStartupLocation="CenterScreen"
  Background="#F0F4F8" FontFamily="Microsoft YaHei UI" FontSize="13" Foreground="#193550"
  Closed="MainWindow_Closed" Closing="MainWindow_Closing" StateChanged="MainWindow_OnStateChanged">
 
@@ -26,7 +26,8 @@
       <Image Source="/images/GitHub.png" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
      </Button>
      <Button DockPanel.Dock="Right" Style="{StaticResource Soft}" Content="帮助  F1" Margin="8,0,0,0" Click="OpenHelp"/><Button DockPanel.Dock="Right" Content="手动处理" Click="ManualBtn_Click" Style="{StaticResource Soft}"/><TextBlock Style="{StaticResource Heading}" Text="触发方式"/></DockPanel>
-    <UniformGrid Rows="1" Margin="0,10,0,0"><mah:ToggleSwitch x:Name="SwitchShortcut" Content="Ctrl + C + C" MinWidth="0" /><mah:ToggleSwitch x:Name="SwitchSelectText" Content="划词图标" MinWidth="0" /><mah:ToggleSwitch x:Name="SwitchAutoStart" Content="开机启动" MinWidth="0" Toggled="SwitchAutoStart_OnToggled"/></UniformGrid>
+    <UniformGrid Rows="1" Margin="0,10,0,0"><Button x:Name="ShortcutButton" Content="快捷键设置" Click="EditShortcuts" Style="{StaticResource Soft}" Margin="0,0,12,0"/><mah:ToggleSwitch x:Name="SwitchSelectText" Content="划词图标" MinWidth="0" /><mah:ToggleSwitch x:Name="SwitchAutoStart" Content="开机启动" MinWidth="0" Toggled="SwitchAutoStart_OnToggled"/></UniformGrid>
+    <TextBlock x:Name="ShortcutSummary" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#486782"/>
    </StackPanel>
   </Border>
   <Border Style="{StaticResource Panel}">

@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
@@ -32,9 +31,6 @@ namespace CopyPlusPlus
 
         private ReplacementRules rules = new ReplacementRules();
         private TranslateResult singleResult;
-
-        // 用于全局的功能开关
-        public bool GlobalSwitch = true;
 
         // 用于图标弹窗的位置偏移
         public int IconPopupX, IconPopupY;
@@ -73,7 +69,6 @@ namespace CopyPlusPlus
             TransFromComboBox.SelectedIndex = Convert.ToInt32(checkList[8]);
             TransToComboBox.SelectedIndex = Convert.ToInt32(checkList[9]);
             SwitchSelectText.IsOn = Convert.ToBoolean(checkList[11]);
-            SwitchShortcut.IsOn = Convert.ToBoolean(checkList[12]);
 
             RemainChinese = Settings.Default.RemainChinese;
             RemainEnglish = Settings.Default.RemainEnglish;
@@ -85,22 +80,7 @@ namespace CopyPlusPlus
             _globalMouseKeyHook.MouseDragFinished += OnMouseDragFinished;
             _globalMouseKeyHook.MouseWheel += OnMouseWheel;
 
-            var keySequence = Sequence.FromString("Control+C,Control+C");
-            Action actionAfterCopy = () => Dispatcher.InvokeAsync(AfterKeySequence);
-            Hook.GlobalEvents().OnSequence(new Dictionary<Sequence, Action>
-            {
-                { keySequence, actionAfterCopy }
-            });
-        }
-
-        private async void AfterKeySequence()
-        {
-            if (!GlobalSwitch) return;
-
-            if (SwitchShortcut.IsOn == false) return;
-
-            await Task.Delay(200);
-            if (Clipboard.ContainsText()) ProcessText(Clipboard.GetText());
+            SetupKeys(checkList.Count > 14 ? checkList[14] : null, Convert.ToBoolean(checkList[12]));
         }
 
         [DllImport("user32.dll")]
@@ -186,12 +166,14 @@ namespace CopyPlusPlus
             SaveSettings();
         }
 
-        public async void ProcessText(string text)
+        public void ProcessText(string text) => ProcessSelection(text, false, false);
+
+        private async void ProcessSelection(string text, bool formatOnly, bool direct)
         {
             // Hooks may run without the WPF synchronization context.
             if (!Dispatcher.CheckAccess() || !(SynchronizationContext.Current is System.Windows.Threading.DispatcherSynchronizationContext))
             {
-                Dispatcher.InvokeAsync(() => ProcessText(text));
+                Dispatcher.InvokeAsync(() => ProcessSelection(text, formatOnly, direct));
                 return;
             }
             var id = BeginOperation();
@@ -205,13 +187,14 @@ namespace CopyPlusPlus
             try { text = rules.Apply(text); }
             catch (InvalidOperationException ex) { ReportError("文本处理失败", ex.Message); return; }
 
-            bool silent = Mode.SelectedIndex == 2;
+            bool translate = !formatOnly && (TranslateEnabled || direct);
+            bool silent = translate && Mode.SelectedIndex == 2;
             if (silent && string.IsNullOrWhiteSpace(text))
             {
                 Notice.Warning("没有可翻译的文字", "请检查选文和替换规则。");
                 return;
             }
-            if (TranslateEnabled && !string.IsNullOrWhiteSpace(text))
+            if (translate && !string.IsNullOrWhiteSpace(text))
             {
                 var sequence = GetClipboardSequenceNumber();
                 var from = TransFromComboBox.Text;
@@ -225,6 +208,8 @@ namespace CopyPlusPlus
                         ReportError("未配置模型", "请先在“服务设置”中添加翻译服务。");
                         return;
                     }
+                    if (direct && shortcuts.Confirm && (!ConfirmText(text, config) ||
+                        id != _translationId || !GlobalSwitch || sequence != GetClipboardSequenceNumber())) return;
                     Notice.Translating();
                     await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
                     if (id != _translationId) return;
@@ -236,8 +221,8 @@ namespace CopyPlusPlus
                         ReportError("翻译失败", ex is InvalidOperationException ? ex.Message : "请检查模型设置和网络连接。");
                     return;
                 }
-                if (id != _translationId || !TranslateEnabled) return;
-                if (ShowResult)
+                if (id != _translationId) return;
+                if (ShowResult || (direct && !TranslateEnabled))
                 {
                     notice?.Dismiss();
                     var result = SwitchManyPopups.IsOn ? new TranslateResult() :
@@ -268,7 +253,7 @@ namespace CopyPlusPlus
         {
             BeginOperation();
             SwitchManyPopups.Visibility = ShowResult ? Visibility.Visible : Visibility.Collapsed;
-            TransFromComboBox.IsEnabled = TransToComboBox.IsEnabled = TranslateEnabled;
+            TransFromComboBox.IsEnabled = TransToComboBox.IsEnabled = TranslateEnabled || shortcuts.DirectOn;
             ModeHint.Text = new[] {
                 "只处理文本并复制结果，不请求模型。",
                 "打开译文窗口，同时将译文复制到剪贴板。",
@@ -367,6 +352,8 @@ namespace CopyPlusPlus
 
         private void MainWindow_Closed(object sender, EventArgs e)
         {
+            GlobalSwitch = false;
+            _globalMouseKeyHook.Dispose();
             SaveSettings();
         }
 
@@ -388,7 +375,10 @@ namespace CopyPlusPlus
             Settings.Default.SwitchCheck[9] = TransToComboBox.SelectedIndex.ToString();
             Settings.Default.SwitchCheck[10] = "3";
             Settings.Default.SwitchCheck[11] = SwitchSelectText.IsOn.ToString();
-            Settings.Default.SwitchCheck[12] = SwitchShortcut.IsOn.ToString();
+            Settings.Default.SwitchCheck[12] = shortcuts.PrimaryOn.ToString();
+            var bindings = Newtonsoft.Json.JsonConvert.SerializeObject(shortcuts);
+            if (Settings.Default.SwitchCheck.Count == 14) Settings.Default.SwitchCheck.Add(bindings);
+            else Settings.Default.SwitchCheck[14] = bindings;
 
             Settings.Default.Save();
         }
